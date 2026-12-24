@@ -35,7 +35,7 @@ export default function EmployeesPage() {
   const { currentTenant } = useAuthStore();
   const canWrite = tenantCan(currentTenant, 'staff.operational.manage') || tenantCan(currentTenant, 'staff.privileged.manage');
   const fa = currentTenant?.language === 'fa';
-  const tr = (en: string, farsi: string) => fa ? farsi : en;
+  const tr = useCallback((en: string, farsi: string) => (fa ? farsi : en), [fa]);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -45,7 +45,6 @@ export default function EmployeesPage() {
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
     try {
       const { data } = await api.get('/employees', { params: search ? { q: search } : {} });
       setEmployees(data.employees || []);
@@ -54,7 +53,7 @@ export default function EmployeesPage() {
     } finally {
       setLoading(false);
     }
-  }, [search]);
+  }, [search, tr]);
 
   useEffect(() => { void load(); }, [load]);
 
