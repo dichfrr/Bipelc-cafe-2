@@ -116,11 +116,19 @@ export default function PayrollPage() {
   }, [tr]);
 
   useEffect(() => {
-    void loadInitialData();
+    const timer = window.setTimeout(() => {
+      void loadInitialData();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [loadInitialData]);
 
   useEffect(() => {
-    void loadLines(selectedPeriodId).catch(() => toast.error(tr('Could not load payroll lines', 'بارگذاری ردیف‌های حقوق انجام نشد')));
+    const timer = window.setTimeout(() => {
+      void loadLines(selectedPeriodId).catch(() =>
+        toast.error(tr('Could not load payroll lines', 'بارگذاری ردیف‌های حقوق انجام نشد')),
+      );
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [loadLines, selectedPeriodId, tr]);
 
   const createPeriod = async (event: React.FormEvent) => {
