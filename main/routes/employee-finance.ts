@@ -243,19 +243,15 @@ router.post('/:employeeId/pricing', WRITE, (req: Request, res: Response) => {
       );
   } catch (error) {
     if (String((error as Error).message).includes('UNIQUE constraint')) {
-      return res
-        .status(409)
-        .json({
-          error: 'A pricing rule already exists for this employee and effective start date',
-        });
+      return res.status(409).json({
+        error: 'A pricing rule already exists for this employee and effective start date',
+      });
     }
     throw error;
   }
-  res
-    .status(201)
-    .json({
-      pricing: getDatabase().prepare('SELECT * FROM employee_item_pricing WHERE id = ?').get(id),
-    });
+  res.status(201).json({
+    pricing: getDatabase().prepare('SELECT * FROM employee_item_pricing WHERE id = ?').get(id),
+  });
 });
 
 router.delete('/:employeeId/pricing/:pricingId', WRITE, (req: Request, res: Response) => {
