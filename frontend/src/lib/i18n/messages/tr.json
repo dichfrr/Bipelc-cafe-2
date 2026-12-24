@@ -1849,7 +1849,6 @@
   },
   "settings": {
     "aboutDescription": "Bipelc Cafe; kafeler, restoranlar, pastaneler, yemek karavanları ve barlar için tamamen ücretsiz ve açık kaynaklı bir restoran satış noktasıdır. Sipariş, masa, menü, mutfak ekranı, fiş yazdırma, personel erişimi ve yerel veri depolama içerir.",
-    "aboutBipelc Cafe": "Bipelc Cafe Hakkında",
     "aboutGithub": "GitHub Deposu",
     "aboutWebsite": "Uygulama Web Sitesi",
     "printerProfileCredit": "Yazıcı profilleri escpos-printer-db projesinden (CC BY 4.0)",
@@ -2805,7 +2804,8 @@
     "serviceModelQsr": "Hızlı servis",
     "serviceModelFinedine": "Şık restoran",
     "serviceModelHybridHint": "Tezgâh ve paket siparişler önceden, masa siparişleri servisten sonra ödenir. Masa yalnızca yerinde yeme siparişleri için gereklidir.",
-    "serviceModelHybrid": "Hızlı servis + fine dining"
+    "serviceModelHybrid": "Hızlı servis + fine dining",
+    "aboutFloCafe": "Bipelc Cafe Hakkında"
   },
   "setup": {
     "alreadyCompleted": "Kurulum bu cihazda zaten tamamlandı. Giriş ekranına yönlendiriliyorsunuz…",
