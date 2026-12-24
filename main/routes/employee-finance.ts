@@ -51,6 +51,19 @@ function positiveOrNull(value: unknown): number | null {
   return number;
 }
 
+router.get('/staff-orders/eligible', requirePermission('orders.create'), (_req: Request, res: Response) => {
+  const employees = getDatabase().prepare(`
+    SELECT e.id, e.employee_number, e.first_name, e.last_name, e.display_name
+    FROM employees e
+    JOIN employee_staff_policies p ON p.employee_id = e.id
+    WHERE e.employment_status = 'active'
+      AND e.archived_at IS NULL
+      AND p.staff_orders_enabled = 1
+    ORDER BY e.last_name COLLATE NOCASE, e.first_name COLLATE NOCASE
+  `).all();
+  res.json({ employees });
+});
+
 router.get('/:employeeId/finance', READ, (req: Request, res: Response) => {
   const employeeId = String(req.params.employeeId);
   if (!employeeExists(employeeId)) return res.status(404).json({ error: 'Employee not found' });
