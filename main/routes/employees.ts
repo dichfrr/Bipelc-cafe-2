@@ -54,9 +54,7 @@ function clean(value: unknown, max = 500): string | null {
 
 function requestBody(req: Request): EmployeeInput {
   const body: unknown = req.body;
-  return body && typeof body === 'object' && !Array.isArray(body)
-    ? (body as EmployeeInput)
-    : {};
+  return body && typeof body === 'object' && !Array.isArray(body) ? (body as EmployeeInput) : {};
 }
 
 function actorId(req: Request): string {
@@ -64,9 +62,9 @@ function actorId(req: Request): string {
 }
 
 function readEmployee(id: string): Record<string, unknown> | undefined {
-  return getDatabase()
-    .prepare('SELECT * FROM employees WHERE id = ?')
-    .get(id) as Record<string, unknown> | undefined;
+  return getDatabase().prepare('SELECT * FROM employees WHERE id = ?').get(id) as
+    | Record<string, unknown>
+    | undefined;
 }
 
 function writeAudit(
@@ -98,10 +96,7 @@ function parseInput(body: EmployeeInput, creating: boolean) {
   try {
     for (const field of FIELDS) {
       if (!creating && !(field in body)) continue;
-      values[field] = clean(
-        body[field],
-        field === 'notes' || field === 'address' ? 4000 : 200,
-      );
+      values[field] = clean(body[field], field === 'notes' || field === 'address' ? 4000 : 200);
     }
   } catch {
     return { error: 'One or more fields are too long' as const };
@@ -116,10 +111,7 @@ function parseInput(body: EmployeeInput, creating: boolean) {
   if (!creating && 'employment_status' in body && !values.employment_status) {
     return { error: 'Employment status is required' as const };
   }
-  if (
-    values.employment_status &&
-    !STATUSES.includes(values.employment_status as EmployeeStatus)
-  ) {
+  if (values.employment_status && !STATUSES.includes(values.employment_status as EmployeeStatus)) {
     return { error: 'Invalid employment status' as const };
   }
   if (values.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
@@ -248,8 +240,7 @@ router.put('/:id', WRITE, (req: Request, res: Response) => {
         UPDATE employees
         SET ${entries.map(([key]) => `${key} = ?`).join(', ')}, updated_at = ?
         WHERE id = ?
-      `)
-        .run(...entries.map(([, value]) => value), now(), id);
+      `).run(...entries.map(([, value]) => value), now(), id);
       writeAudit(id, actorId(req), 'updated', before, readEmployee(id));
     })();
   } catch (error) {
