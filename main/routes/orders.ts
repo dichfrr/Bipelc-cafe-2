@@ -6080,9 +6080,7 @@ const handleItemPriceOverride = asyncHandler(async (req: Request, res: Response)
         throw Object.assign(new Error('Staff-order pricing is controlled by employee pricing rules'), { statusCode: 409, code: 'STAFF_ORDER_IMMUTABLE' });
       }
       if (['completed', 'cancelled'].includes(currentOrder.status)) {
-        throw Object.assign(new Error('Cannot override prices on a completed or cancelled order'),
-          statusCode: 400,
-        });
+        throw Object.assign(new Error('Cannot override prices on a completed or cancelled order'), { statusCode: 400 });
       }
       assertScheduledOrderUnpaidForEdit(db, req.params.id as string, currentOrder);
 
