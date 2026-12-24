@@ -3457,7 +3457,9 @@
     "downloadFailedToStart": "No se pudo iniciar la descarga. Inténtalo de nuevo.",
     "autoCheckTitle": "Buscar actualizaciones automáticamente",
     "autoCheckDescription": "Si está activado, Flo Cafe busca nuevas versiones al iniciar y pregunta antes de descargar. Si está desactivado, usa Buscar actualizaciones para comprobarlo manualmente.",
-    "autoCheckToggleFailed": "No se pudo cambiar la configuración de actualizaciones automáticas."
+    "autoCheckToggleFailed": "No se pudo cambiar la configuración de actualizaciones automáticas.",
+    "checkNow": "Buscar actualizaciones",
+    "checking": "Comprobando…"
   },
   "qrMenu": {
     "classicBistro": "Bistró clásico",
