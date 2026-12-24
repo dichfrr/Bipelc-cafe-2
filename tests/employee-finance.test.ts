@@ -218,8 +218,16 @@ async function run() {
       method: 'GET',
       headers: authHeader,
     });
-    assertEqualOrThrow(eligibleStaff.status, 200, 'Cashier can load eligible staff-order destinations');
-    assertEqualOrThrow(eligibleStaff.data.employees[0].id, employeeId, 'Eligible list contains only enabled active employees');
+    assertEqualOrThrow(
+      eligibleStaff.status,
+      200,
+      'Cashier can load eligible staff-order destinations',
+    );
+    assertEqualOrThrow(
+      eligibleStaff.data.employees[0].id,
+      employeeId,
+      'Eligible list contains only enabled active employees',
+    );
 
     const pricingRule = await api(baseUrl, `/api/employee-finance/${employeeId}/pricing`, {
       method: 'POST',
