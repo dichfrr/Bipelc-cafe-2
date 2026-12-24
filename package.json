@@ -512,7 +512,7 @@
           ]
         }
       ],
-      "icon": "assets/icon.ico",
+      "icon": "assets/icon-512.png",
       "artifactName": "Bipelc-Cafe-Setup-${version}-${arch}.${ext}"
     },
     "appx": {
