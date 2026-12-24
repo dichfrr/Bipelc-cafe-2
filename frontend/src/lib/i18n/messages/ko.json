@@ -1849,7 +1849,6 @@
   },
   "settings": {
     "aboutDescription": "Bipelc Cafe는 카페, 레스토랑, 베이커리, 푸드트럭, 클라우드 키친, 바를 위한 무료 오픈소스 레스토랑 POS입니다. 주문, 테이블, 메뉴, 주방 디스플레이, 영수증 인쇄, 직원 접근, 로컬 데이터 저장을 포함합니다. 다운로드하여 실행하고, 데이터를 보유하고, 당신의 POS를 소유하세요.",
-    "aboutBipelc Cafe": "Bipelc Cafe 정보",
     "aboutGithub": "GitHub 저장소",
     "aboutWebsite": "앱 웹사이트",
     "printerProfileCredit": "escpos-printer-db의 프린터 프로필 (CC BY 4.0)",
@@ -2805,7 +2804,8 @@
     "serviceModelQsr": "퀵서비스",
     "serviceModelFinedine": "파인 다이닝",
     "serviceModelHybridHint": "카운터·포장 주문은 선결제, 테이블 주문은 서비스 후 결제합니다. 테이블은 매장 식사 주문에만 필요합니다.",
-    "serviceModelHybrid": "퀵서비스 + 파인 다이닝"
+    "serviceModelHybrid": "퀵서비스 + 파인 다이닝",
+    "aboutFloCafe": "Bipelc Cafe 정보"
   },
   "setup": {
     "alreadyCompleted": "이 설치에서는 초기 설정이 이미 완료되었습니다. 로그인으로 이동합니다…",
