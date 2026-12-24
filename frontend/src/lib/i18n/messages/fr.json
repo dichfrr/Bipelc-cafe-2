@@ -1849,7 +1849,6 @@
   },
   "settings": {
     "aboutDescription": "Bipelc Cafe est une solution de caisse libre et gratuite à vie pour les cafés, restaurants, boulangeries, camions-restaurants, cuisines virtuelles et bars. Elle comprend la prise de commandes, la gestion des tables et des menus, l’affichage en cuisine, l’impression des reçus, l’accès du personnel et le stockage local des données. Téléchargez-la, lancez le service, conservez vos données et restez propriétaire de votre caisse.",
-    "aboutBipelc Cafe": "À propos de Bipelc Cafe",
     "aboutGithub": "Dépôt GitHub",
     "aboutWebsite": "Site web de l’application",
     "printerProfileCredit": "Profils d’imprimante de escpos-printer-db (CC BY 4.0)",
@@ -2805,7 +2804,8 @@
     "serviceModelQsr": "Service rapide",
     "serviceModelFinedine": "Restauration gastronomique",
     "serviceModelHybridHint": "Les commandes au comptoir et à emporter sont payées d'abord, celles des tables après le service. Une table n'est requise que pour les commandes sur place.",
-    "serviceModelHybrid": "Service rapide + restauration gastronomique"
+    "serviceModelHybrid": "Service rapide + restauration gastronomique",
+    "aboutFloCafe": "À propos de Bipelc Cafe"
   },
   "setup": {
     "alreadyCompleted": "La configuration a déjà été effectuée sur cette installation. Redirection vers la connexion…",
