@@ -14,6 +14,9 @@ type Employee = {
   display_name: string | null;
   phone: string | null;
   email: string | null;
+  address: string | null;
+  emergency_contact_name: string | null;
+  emergency_contact_phone: string | null;
   job_title: string | null;
   department: string | null;
   employment_status: 'active' | 'on_leave' | 'terminated';
@@ -24,8 +27,8 @@ type Employee = {
 
 const emptyForm = {
   employee_number: '', first_name: '', last_name: '', display_name: '', phone: '',
-  email: '', job_title: '', department: '', employment_status: 'active',
-  start_date: '', notes: '',
+  email: '', address: '', emergency_contact_name: '', emergency_contact_phone: '',
+  job_title: '', department: '', employment_status: 'active', start_date: '', end_date: '', notes: '',
 };
 
 export default function EmployeesPage() {
@@ -72,10 +75,14 @@ export default function EmployeesPage() {
       display_name: employee.display_name || '',
       phone: employee.phone || '',
       email: employee.email || '',
+      address: employee.address || '',
+      emergency_contact_name: employee.emergency_contact_name || '',
+      emergency_contact_phone: employee.emergency_contact_phone || '',
       job_title: employee.job_title || '',
       department: employee.department || '',
       employment_status: employee.employment_status || 'active',
       start_date: employee.start_date || '',
+      end_date: employee.end_date || '',
       notes: employee.notes || '',
     });
     setOpen(true);
@@ -161,10 +168,14 @@ export default function EmployeesPage() {
               ['display_name', tr('Display name (optional)', 'نام نمایشی (اختیاری)')],
               ['phone', tr('Phone', 'تلفن')],
               ['email', tr('Email', 'ایمیل')],
+              ['address', tr('Address', 'نشانی')],
+              ['emergency_contact_name', tr('Emergency contact name', 'نام فرد تماس اضطراری')],
+              ['emergency_contact_phone', tr('Emergency contact phone', 'تلفن تماس اضطراری')],
               ['job_title', tr('Job title', 'سمت شغلی')],
               ['department', tr('Department', 'بخش')],
               ['start_date', tr('Start date', 'تاریخ شروع همکاری')],
-            ] as const).map(([key, label]) => <label key={key} className="block"><span className={labelClass}>{label}</span><input type={key === 'start_date' ? 'date' : key === 'email' ? 'email' : 'text'} value={form[key]} onChange={(e) => setForm((current) => ({ ...current, [key]: e.target.value }))} className={inputClass} required={key === 'first_name' || key === 'last_name'} /></label>)}
+              ['end_date', tr('End date', 'تاریخ پایان همکاری')],
+            ] as const).map(([key, label]) => <label key={key} className="block"><span className={labelClass}>{label}</span><input type={key === 'start_date' || key === 'end_date' ? 'date' : key === 'email' ? 'email' : 'text'} value={form[key]} onChange={(e) => setForm((current) => ({ ...current, [key]: e.target.value }))} className={inputClass} required={key === 'first_name' || key === 'last_name'} /></label>)}
             <label className="block"><span className={labelClass}>{tr('Employment status', 'وضعیت همکاری')}</span><select value={form.employment_status} onChange={(e) => setForm((current) => ({ ...current, employment_status: e.target.value }))} className={inputClass}><option value="active">{tr('Active', 'فعال')}</option><option value="on_leave">{tr('On leave', 'مرخصی')}</option><option value="terminated">{tr('Terminated', 'قطع همکاری')}</option></select></label>
             <label className="block sm:col-span-2"><span className={labelClass}>{tr('Notes', 'یادداشت')}</span><textarea rows={3} value={form.notes} onChange={(e) => setForm((current) => ({ ...current, notes: e.target.value }))} className={inputClass} /></label>
             <div className="flex justify-end gap-2 sm:col-span-2"><button type="button" onClick={() => setOpen(false)} className="rounded-lg border border-border px-4 py-2">{tr('Cancel', 'انصراف')}</button><button disabled={saving} className="rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:opacity-50">{saving ? tr('Saving…', 'در حال ذخیره…') : tr('Save employee', 'ذخیره کارمند')}</button></div>
