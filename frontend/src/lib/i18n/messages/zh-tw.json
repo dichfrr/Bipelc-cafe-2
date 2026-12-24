@@ -3457,7 +3457,9 @@
     "downloadFailedToStart": "無法開始下載，請重試。",
     "autoCheckTitle": "自動檢查更新",
     "autoCheckDescription": "開啟後，Flo Cafe 會在啟動時檢查新版本，並在下載前詢問。關閉後，請使用「檢查更新」手動檢查。",
-    "autoCheckToggleFailed": "無法變更自動更新設定。"
+    "autoCheckToggleFailed": "無法變更自動更新設定。",
+    "checkNow": "檢查更新",
+    "checking": "正在檢查…"
   },
   "qrMenu": {
     "classicBistro": "經典小酒館",
