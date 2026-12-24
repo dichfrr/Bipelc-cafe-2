@@ -93,7 +93,7 @@ async function run() {
     try {
       db.prepare("UPDATE employee_ledger SET amount = 99 WHERE id = 'ledger-test-1'").run();
     } catch (error) {
-      immutableLedger = String(error?.message || error).includes('append-only');
+      immutableLedger = String((error as Error)?.message || error).includes('append-only');
     }
     assertOrThrow(immutableLedger, 'Ledger rejects mutation of posted entries');
 
