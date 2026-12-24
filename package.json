@@ -687,7 +687,6 @@
       "createStartMenuShortcut": true,
       "include": "build/installer.nsh"
     },
-    "companyName": "Bipelc Studio",
     "copyright": "Copyright © 2026 Bipelc Studio"
   },
   "allowScripts": {
