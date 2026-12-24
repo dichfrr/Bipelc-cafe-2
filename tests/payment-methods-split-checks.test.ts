@@ -49,7 +49,7 @@ async function main() {
     db.prepare("UPDATE settings SET value = 'compact' WHERE key = 'bill_template'").run();
     db.prepare("UPDATE settings SET value = 'See you soon' WHERE key = 'bill_footer_message'").run();
     MIGRATIONS.find((migration: any) => migration.version === 66).up();
-    // Re-apply the latest additive order-item migration after replaying this historical migration.
+    // Re-apply v126 after replaying legacy migration 66.
     MIGRATIONS.find((migration: any) => migration.version === 126)?.up();
     assertEqual((db.prepare("SELECT value FROM settings WHERE key = 'bill_template'").get() as any).value, 'compact', 'bill-template migration preserves an existing template choice');
     assertEqual((db.prepare("SELECT value FROM settings WHERE key = 'bill_footer_message'").get() as any).value, 'See you soon', 'bill-template migration preserves an existing footer');
