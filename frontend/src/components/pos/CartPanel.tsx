@@ -1289,6 +1289,7 @@ export default function CartPanel({
               </>
             )
           ) : multiCounterEnabled &&
+            !staffOrderEmployeeId &&
             onSendToPayment &&
             counterRole === 'ordering' &&
             (cart.orderType === 'takeaway' || cart.orderType === 'dine_in') ? (
@@ -1309,6 +1310,7 @@ export default function CartPanel({
               )}
             </Button>
           ) : multiCounterEnabled &&
+            !staffOrderEmployeeId &&
             onSendToPayment &&
             counterRole === 'combined' &&
             (cart.orderType === 'takeaway' || cart.orderType === 'dine_in') ? (
