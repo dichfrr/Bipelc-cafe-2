@@ -1849,7 +1849,6 @@
   },
   "settings": {
     "aboutDescription": "Bipelc Cafe është një POS falas, me burime të hapura, për kafene, restorante, furrëri, kamionë ushqimorë, kuzhina cloud dhe bar. Përfshin porositë, tavolinat, menytë, shfaqjen e kuzhinës, printimin e dëftesave, qasjen e stafit dhe ruajtjen lokale të të dhënave. Shkarkojeni, përdoreni, ruani të dhënat dhe zotëroni POS-in tuaj.",
-    "aboutBipelc Cafe": "Rreth Bipelc Cafe",
     "aboutGithub": "Repozitori GitHub",
     "aboutWebsite": "Uebfaqja e aplikacionit",
     "printerProfileCredit": "Profile printeri nga escpos-printer-db (CC BY 4.0)",
@@ -2805,7 +2804,8 @@
     "serviceModelQsr": "Shërbim i shpejtë",
     "serviceModelFinedine": "Restorant",
     "serviceModelHybridHint": "Porositë në banak dhe për marrje paguhen më parë, ato të tavolinës pas shërbimit. Tavolina kërkohet vetëm për porositë për t'u ngrënë aty.",
-    "serviceModelHybrid": "Shërbim i shpejtë + restorant"
+    "serviceModelHybrid": "Shërbim i shpejtë + restorant",
+    "aboutFloCafe": "Rreth Bipelc Cafe"
   },
   "setup": {
     "alreadyCompleted": "Konfigurimi në këtë instalim është përfunduar. Po ridrejtohemi te hyrja...",
