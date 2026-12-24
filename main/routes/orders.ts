@@ -5527,6 +5527,9 @@ const handleItemDiscount = asyncHandler(async (req: Request, res: Response) => {
     if (!order) {
       return res.status(404).json({ error: 'Order not found' });
     }
+    if (order.staff_employee_id) {
+      return res.status(409).json({ error: 'Staff-order pricing is controlled by employee pricing rules', code: 'STAFF_ORDER_IMMUTABLE' });
+    }
     try {
       assertScheduledOrderUnpaidForEdit(db, req.params.id as string, order);
     } catch (err: unknown) {
