@@ -24,6 +24,8 @@ tree.
 
 ## Architecture
 
+- [Integrated people and payroll design](architecture/bipelc-integrated-people-payroll.md)
+
 How the system is put together and why its boundaries sit where they do.
 
 | Page | Subject |
