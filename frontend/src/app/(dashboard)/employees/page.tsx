@@ -167,7 +167,10 @@ export default function EmployeesPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/payroll" className="rounded-lg border border-border px-4 py-2 text-sm font-semibold">
+          <Link
+            href="/payroll"
+            className="rounded-lg border border-border px-4 py-2 text-sm font-semibold"
+          >
             {tr('Contracts & payroll', 'قراردادها و حقوق')}
           </Link>
           {canWrite && (
