@@ -1205,7 +1205,7 @@ exit 1
   assert.ok(
     typeof winArtifact === 'string' &&
       winArtifact.includes('${arch}') &&
-      winArtifact.includes('win') &&
+      winArtifact.includes('Bipelc-Cafe-Setup') &&
       !/\s/.test(winArtifact.replace(/\$\{[^}]+\}/g, '')),
     `win artifact template must be safe: ${JSON.stringify(winArtifact)}`,
   );
