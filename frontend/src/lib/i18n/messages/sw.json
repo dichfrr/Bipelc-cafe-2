@@ -1849,7 +1849,6 @@
   },
   "settings": {
     "aboutDescription": "Bipelc Cafe ni mfumo wa mauzo wa mgahawa wa bure milele na wenye chanzo huria kwa mikahawa, migahawa, maduka ya mikate, magari ya chakula, jiko la mtandaoni, na baa. Unajumuisha uagizaji, meza, menyu, onyesho la jikoni, uchapishaji wa risiti, ufikiaji wa wafanyakazi, na hifadhi ya data ya ndani. Ipakue, endesha huduma, hifadhi data yako, na umiliki POS yako.",
-    "aboutBipelc Cafe": "Kuhusu Bipelc Cafe",
     "aboutGithub": "Hazina ya GitHub",
     "aboutWebsite": "Tovuti ya Programu",
     "printerProfileCredit": "Wasifu wa printa kutoka escpos-printer-db (CC BY 4.0)",
@@ -2805,7 +2804,8 @@
     "serviceModelQsr": "Huduma ya haraka",
     "serviceModelFinedine": "Mgahawa wa hadhi",
     "serviceModelHybridHint": "Oda za kaunta na za kuchukua hulipwa kwanza, oda za meza baada ya huduma. Meza inahitajika kwa oda za kula hapo tu.",
-    "serviceModelHybrid": "Huduma ya haraka + mgahawa wa hadhi"
+    "serviceModelHybrid": "Huduma ya haraka + mgahawa wa hadhi",
+    "aboutFloCafe": "Kuhusu Bipelc Cafe"
   },
   "setup": {
     "alreadyCompleted": "Usanidi tayari umekamilishwa kwenye usakinishaji huu. Inaelekeza kwenye kuingia…",
