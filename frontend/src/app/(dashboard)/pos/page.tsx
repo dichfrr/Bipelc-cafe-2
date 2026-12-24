@@ -1257,7 +1257,8 @@ export default function POSPage() {
     getCountryByCode(currentTenant?.country ?? '')?.locale,
   );
   const { printBill, printKot } = usePrinterStore();
-  const billingIsPrepaid = !staffOrderEmployeeId && isPrepaidBilling(billingType, serviceModel, cart.orderType);
+  const billingIsPrepaid =
+    !staffOrderEmployeeId && isPrepaidBilling(billingType, serviceModel, cart.orderType);
   const shouldTakePaymentNow = billingIsPrepaid;
 
   const printKotIfEnabled = async (order: Order, originContext?: SupportErrorContextSnapshot) => {

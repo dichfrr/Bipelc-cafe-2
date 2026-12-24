@@ -51,8 +51,12 @@ function positiveOrNull(value: unknown): number | null {
   return number;
 }
 
-router.get('/staff-orders/eligible', requirePermission('orders.create'), (_req: Request, res: Response) => {
-  const employees = getDatabase().prepare(`
+router.get(
+  '/staff-orders/eligible',
+  requirePermission('orders.create'),
+  (_req: Request, res: Response) => {
+    const employees = getDatabase()
+      .prepare(`
     SELECT e.id, e.employee_number, e.first_name, e.last_name, e.display_name
     FROM employees e
     JOIN employee_staff_policies p ON p.employee_id = e.id
@@ -60,9 +64,11 @@ router.get('/staff-orders/eligible', requirePermission('orders.create'), (_req: 
       AND e.archived_at IS NULL
       AND p.staff_orders_enabled = 1
     ORDER BY e.last_name COLLATE NOCASE, e.first_name COLLATE NOCASE
-  `).all();
-  res.json({ employees });
-});
+  `)
+      .all();
+    res.json({ employees });
+  },
+);
 
 router.get('/:employeeId/finance', READ, (req: Request, res: Response) => {
   const employeeId = String(req.params.employeeId);
@@ -132,12 +138,9 @@ router.put('/:employeeId/policy', WRITE, (req: Request, res: Response) => {
     ['daily_limit_enabled', 'daily_limit'],
     ['monthly_limit_enabled', 'monthly_limit'],
   ]) {
-    const isEnabled = body[enabled] === undefined
-      ? Boolean(existing?.[enabled])
-      : body[enabled] === true;
-    const nextAmount = body[amount] === undefined
-      ? (existing?.[amount] ?? null)
-      : amounts[amount];
+    const isEnabled =
+      body[enabled] === undefined ? Boolean(existing?.[enabled]) : body[enabled] === true;
+    const nextAmount = body[amount] === undefined ? (existing?.[amount] ?? null) : amounts[amount];
     if (isEnabled && nextAmount === null) {
       return res.status(400).json({ error: amount + ' is required when its limit is enabled' });
     }

@@ -575,10 +575,14 @@ export default function CartPanel({
                   }
                 }}
               >
-                <option value="">{currentTenant?.language === 'fa' ? 'سفارش عادی' : 'Regular order'}</option>
+                <option value="">
+                  {currentTenant?.language === 'fa' ? 'سفارش عادی' : 'Regular order'}
+                </option>
                 {staffOrderEmployees.map((employee) => (
                   <option key={employee.id} value={employee.id}>
-                    {employee.employee_number} — {employee.display_name || [employee.first_name, employee.last_name].filter(Boolean).join(' ')}
+                    {employee.employee_number} —{' '}
+                    {employee.display_name ||
+                      [employee.first_name, employee.last_name].filter(Boolean).join(' ')}
                   </option>
                 ))}
               </select>
@@ -615,7 +619,10 @@ export default function CartPanel({
                     <button
                       type="button"
                       aria-pressed={isSelected}
-                      disabled={Boolean(existingOrder && existingOrder.type !== type) || Boolean(staffOrderEmployeeId)}
+                      disabled={
+                        Boolean(existingOrder && existingOrder.type !== type) ||
+                        Boolean(staffOrderEmployeeId)
+                      }
                       onClick={() => cart.setOrderType(type)}
                       className={`touch-target relative h-6 min-h-6 ${
                         isCompactIconOnly

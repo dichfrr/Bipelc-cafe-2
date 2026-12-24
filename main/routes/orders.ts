@@ -3311,7 +3311,12 @@ router.post(
         return res.status(404).json({ error: 'Order not found' });
       }
       if (order.staff_employee_id) {
-        return res.status(409).json({ error: 'Staff orders cannot be appended to; cancel and place a new staff order', code: 'STAFF_ORDER_IMMUTABLE' });
+        return res
+          .status(409)
+          .json({
+            error: 'Staff orders cannot be appended to; cancel and place a new staff order',
+            code: 'STAFF_ORDER_IMMUTABLE',
+          });
       }
 
       // Return stored idempotent replay if already processed.
@@ -4391,7 +4396,12 @@ router.patch(
         return res.status(404).json({ error: 'Order not found' });
       }
       if (order.staff_employee_id) {
-        return res.status(409).json({ error: 'Staff orders cannot be assigned to customers', code: 'STAFF_ORDER_IMMUTABLE' });
+        return res
+          .status(409)
+          .json({
+            error: 'Staff orders cannot be assigned to customers',
+            code: 'STAFF_ORDER_IMMUTABLE',
+          });
       }
 
       const { customer_id } = req.body;
@@ -4911,7 +4921,12 @@ const handleOrderDiscount = asyncHandler(async (req: Request, res: Response) => 
       return res.status(404).json({ error: 'Order not found' });
     }
     if (order.staff_employee_id) {
-      return res.status(409).json({ error: 'Staff-order pricing is controlled by employee pricing rules', code: 'STAFF_ORDER_IMMUTABLE' });
+      return res
+        .status(409)
+        .json({
+          error: 'Staff-order pricing is controlled by employee pricing rules',
+          code: 'STAFF_ORDER_IMMUTABLE',
+        });
     }
     try {
       assertScheduledOrderUnpaidForEdit(db, req.params.id as string, order);
@@ -5529,7 +5544,12 @@ const handleItemDiscount = asyncHandler(async (req: Request, res: Response) => {
       return res.status(404).json({ error: 'Order not found' });
     }
     if (order.staff_employee_id) {
-      return res.status(409).json({ error: 'Staff-order pricing is controlled by employee pricing rules', code: 'STAFF_ORDER_IMMUTABLE' });
+      return res
+        .status(409)
+        .json({
+          error: 'Staff-order pricing is controlled by employee pricing rules',
+          code: 'STAFF_ORDER_IMMUTABLE',
+        });
     }
     try {
       assertScheduledOrderUnpaidForEdit(db, req.params.id as string, order);
@@ -6081,10 +6101,15 @@ const handleItemPriceOverride = asyncHandler(async (req: Request, res: Response)
         throw Object.assign(new Error('Order not found'), { statusCode: 404 });
       }
       if (currentOrder.staff_employee_id) {
-        throw Object.assign(new Error('Staff-order pricing is controlled by employee pricing rules'), { statusCode: 409, code: 'STAFF_ORDER_IMMUTABLE' });
+        throw Object.assign(
+          new Error('Staff-order pricing is controlled by employee pricing rules'),
+          { statusCode: 409, code: 'STAFF_ORDER_IMMUTABLE' },
+        );
       }
       if (['completed', 'cancelled'].includes(currentOrder.status)) {
-        throw Object.assign(new Error('Cannot override prices on a completed or cancelled order'), { statusCode: 400 });
+        throw Object.assign(new Error('Cannot override prices on a completed or cancelled order'), {
+          statusCode: 400,
+        });
       }
       assertScheduledOrderUnpaidForEdit(db, req.params.id as string, currentOrder);
 
@@ -6992,7 +7017,10 @@ router.patch(
           | undefined;
         if (!currentOrder) throw Object.assign(new Error('Order not found'), { statusCode: 404 });
         if (currentOrder.staff_employee_id) {
-          throw Object.assign(new Error('Staff orders cannot be edited; cancel and place a new staff order'), { statusCode: 409, code: 'STAFF_ORDER_IMMUTABLE' });
+          throw Object.assign(
+            new Error('Staff orders cannot be edited; cancel and place a new staff order'),
+            { statusCode: 409, code: 'STAFF_ORDER_IMMUTABLE' },
+          );
         }
         const oldItem = db
           .prepare('SELECT * FROM order_items WHERE id = ? AND order_id = ?')
@@ -7496,7 +7524,10 @@ router.patch(
           throw Object.assign(new Error('Item or order not found'), { statusCode: 404 });
         }
         if (currentOrder.staff_employee_id) {
-          throw Object.assign(new Error('A cancelled staff-order item cannot be restored; place a new staff order'), { statusCode: 409, code: 'STAFF_ORDER_IMMUTABLE' });
+          throw Object.assign(
+            new Error('A cancelled staff-order item cannot be restored; place a new staff order'),
+            { statusCode: 409, code: 'STAFF_ORDER_IMMUTABLE' },
+          );
         }
         const actor = db
           .prepare('SELECT id FROM users WHERE id = ? AND is_active = 1')
