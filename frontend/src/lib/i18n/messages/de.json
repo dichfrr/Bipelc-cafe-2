@@ -3457,7 +3457,9 @@
     "downloadFailedToStart": "Der Download konnte nicht gestartet werden. Bitte erneut versuchen.",
     "autoCheckTitle": "Automatisch nach Updates suchen",
     "autoCheckDescription": "Wenn aktiviert, sucht Flo Cafe beim Start nach neuen Versionen und fragt vor dem Download. Wenn deaktiviert, nutzen Sie „Nach Updates suchen“ manuell.",
-    "autoCheckToggleFailed": "Die Einstellung für automatische Updates konnte nicht geändert werden."
+    "autoCheckToggleFailed": "Die Einstellung für automatische Updates konnte nicht geändert werden.",
+    "checkNow": "Nach Updates suchen",
+    "checking": "Suche läuft…"
   },
   "qrMenu": {
     "classicBistro": "Klassisches Bistro",
