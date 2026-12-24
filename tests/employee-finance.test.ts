@@ -42,11 +42,20 @@ async function run() {
   const { baseUrl, server } = await startServer(app);
   try {
     const initial = await api(baseUrl, `/api/employee-finance/${employeeId}/finance`, {
-      method: 'GET', headers: authHeader,
+      method: 'GET',
+      headers: authHeader,
     });
     assertEqualOrThrow(initial.status, 200, 'Finance overview loads');
-    assertEqualOrThrow(initial.data.policy.staff_orders_enabled, 0, 'Staff orders default to disabled');
-    assertEqualOrThrow(initial.data.policy.outstanding_limit_enabled, 0, 'Outstanding cap defaults to disabled');
+    assertEqualOrThrow(
+      initial.data.policy.staff_orders_enabled,
+      0,
+      'Staff orders default to disabled',
+    );
+    assertEqualOrThrow(
+      initial.data.policy.outstanding_limit_enabled,
+      0,
+      'Outstanding cap defaults to disabled',
+    );
     assertEqualOrThrow(initial.data.balance, 0, 'New employee has zero balance');
 
     const saved = await api(baseUrl, `/api/employee-finance/${employeeId}/policy`, {
@@ -65,7 +74,11 @@ async function run() {
     assertEqualOrThrow(saved.data.policy.staff_orders_enabled, 1, 'Staff orders enabled');
     assertEqualOrThrow(saved.data.policy.outstanding_limit, 250, 'Outstanding cap saved');
     assertEqualOrThrow(saved.data.policy.daily_limit, 40, 'Daily cap saved');
-    assertEqualOrThrow(saved.data.policy.monthly_limit_enabled, 0, 'Monthly cap independently disabled');
+    assertEqualOrThrow(
+      saved.data.policy.monthly_limit_enabled,
+      0,
+      'Monthly cap independently disabled',
+    );
 
     const rejected = await api(baseUrl, `/api/employee-finance/${employeeId}/policy`, {
       method: 'PUT',
@@ -83,10 +96,15 @@ async function run() {
     `).run('ledger-test-1', employeeId, now());
 
     const ledger = await api(baseUrl, `/api/employee-finance/${employeeId}/ledger`, {
-      method: 'GET', headers: authHeader,
+      method: 'GET',
+      headers: authHeader,
     });
     assertEqualOrThrow(ledger.status, 200, 'Employee ledger loads');
-    assertEqualOrThrow(ledger.data.summary.balance, 12.5, 'Ledger balance is computed from append-only entries');
+    assertEqualOrThrow(
+      ledger.data.summary.balance,
+      12.5,
+      'Ledger balance is computed from append-only entries',
+    );
     assertOrThrow(ledger.data.entries.length === 1, 'Ledger returns recorded entry');
 
     let immutableLedger = false;
@@ -98,7 +116,8 @@ async function run() {
     assertOrThrow(immutableLedger, 'Ledger rejects mutation of posted entries');
 
     const missing = await api(baseUrl, '/api/employee-finance/not-found/finance', {
-      method: 'GET', headers: authHeader,
+      method: 'GET',
+      headers: authHeader,
     });
     assertEqualOrThrow(missing.status, 404, 'Unknown employee is rejected');
 
