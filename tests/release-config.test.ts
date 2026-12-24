@@ -279,7 +279,7 @@ function run() {
 
   assert.equal(
     build?.linux?.artifactName,
-    'flocafe-${version}-linux.${ext}',
+    'Bipelc-Cafe-${version}-linux.${ext}',
     'Linux package artifact template must remain deterministic',
   );
   assert.equal(
