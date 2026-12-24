@@ -1849,7 +1849,6 @@
   },
   "settings": {
     "aboutDescription": "Bipelc Cafe è un POS open-source gratuito per sempre per ristoranti, bar, panetterie, food truck, cloud kitchen e locali. Include ordinazione, tavoli, menu, display di cucina, stampa ricevute, accesso del personale e archiviazione locale dei dati. Scaricalo, avvia il servizio, conserva i tuoi dati e possiedi il tuo POS.",
-    "aboutBipelc Cafe": "Informazioni su Bipelc Cafe",
     "aboutGithub": "Repository GitHub",
     "aboutWebsite": "Sito dell'app",
     "printerProfileCredit": "Profili stampante da escpos-printer-db (CC BY 4.0)",
@@ -2805,7 +2804,8 @@
     "serviceModelQsr": "Servizio rapido",
     "serviceModelFinedine": "Ristorazione",
     "serviceModelHybridHint": "Gli ordini al banco e da asporto si pagano subito, quelli ai tavoli dopo il servizio. Il tavolo serve solo per gli ordini da consumare sul posto.",
-    "serviceModelHybrid": "Servizio rapido + ristorazione"
+    "serviceModelHybrid": "Servizio rapido + ristorazione",
+    "aboutFloCafe": "Informazioni su Bipelc Cafe"
   },
   "setup": {
     "alreadyCompleted": "La configurazione è già stata completata su questa installazione. Reindirizzamento all'accesso…",
