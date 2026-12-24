@@ -3457,7 +3457,9 @@
     "downloadFailedToStart": "Tidak dapat memulai unduhan. Coba lagi.",
     "autoCheckTitle": "Periksa pembaruan secara otomatis",
     "autoCheckDescription": "Jika aktif, Flo Cafe memeriksa versi baru saat dimulai dan bertanya sebelum mengunduh. Jika nonaktif, gunakan Periksa Pembaruan secara manual.",
-    "autoCheckToggleFailed": "Tidak dapat mengubah pengaturan pembaruan otomatis."
+    "autoCheckToggleFailed": "Tidak dapat mengubah pengaturan pembaruan otomatis.",
+    "checkNow": "Periksa pembaruan",
+    "checking": "Memeriksa…"
   },
   "qrMenu": {
     "classicBistro": "Bistro Klasik",
