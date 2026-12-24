@@ -1849,7 +1849,6 @@
   },
   "settings": {
     "aboutDescription": "Bipelc Cafe is een gratis, open source restaurant POS voor altijd voor cafés, restaurants, bakkerijen, foodtrucks, cloudkeukens en bars. Het omvat bestellen, tafels, menu's, keukendisplay, afdrukken van bonnen, toegang voor personeel en lokale gegevensopslag. Download het, voer de service uit, bewaar uw gegevens en bezit uw POS.",
-    "aboutBipelc Cafe": "Over Bipelc Cafe",
     "aboutGithub": "GitHub-opslagplaats",
     "aboutWebsite": "App-website",
     "printerProfileCredit": "Printerprofielen van escpos-printer-db (CC BY 4.0)",
@@ -2805,7 +2804,8 @@
     "serviceModelQsr": "Snelle service",
     "serviceModelFinedine": "Restaurant met bediening",
     "serviceModelHybridHint": "Balie- en afhaalbestellingen worden vooraf betaald, tafelbestellingen na de service. Een tafel is alleen nodig bij bestellingen ter plaatse.",
-    "serviceModelHybrid": "Snelle service + fine dining"
+    "serviceModelHybrid": "Snelle service + fine dining",
+    "aboutFloCafe": "Over Bipelc Cafe"
   },
   "setup": {
     "alreadyCompleted": "De installatie is bij deze installatie al voltooid. Omleiden naar inloggen…",
