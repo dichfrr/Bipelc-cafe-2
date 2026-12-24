@@ -1,0 +1,28 @@
+# Bipelc Cafe desktop updates
+
+Bipelc Cafe desktop releases are published from the `main` branch by the
+`.github/workflows/bipelc-auto-update.yml` workflow.
+
+## Windows update flow
+
+1. A change is merged or pushed to `main`.
+2. GitHub Actions increments the patch version and builds the Windows NSIS
+   installer plus the `latest.yml` and blockmap files required by
+   `electron-updater`.
+3. The workflow publishes those files as a GitHub Release in
+   `dichfrr/FloCafe`.
+4. Packaged Windows installations check the stable release channel. Users can
+   download an available update from the in-app update prompt and restart to
+   install it.
+
+The updater must only be enabled for packaged direct-download Windows builds.
+Development, unpacked, and store-managed builds use their respective managed
+update behavior. The application data directory and database identity must
+remain stable across branded releases so updates preserve existing cafe data.
+
+## Release verification
+
+Before treating a release as production-ready, verify that the Actions run
+succeeded, the release contains the installer, `latest.yml`, and the matching
+blockmap, and the installer can update an existing installation without
+removing its local database or backups.
