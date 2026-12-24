@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import axios from 'axios';
 import api from '@/lib/api';
 import { Button } from '@/components/ui/button';
@@ -321,7 +322,7 @@ export default function StaffPage() {
       <div className="flex justify-between items-center mb-6">
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-bold text-foreground">{t('title')}</h1>
-          <a href="/employees" className="rounded-lg border border-border px-3 py-2 text-sm text-foreground hover:bg-muted">Employee directory / پرونده پرسنل</a>
+          <Link href="/employees" className="rounded-lg border border-border px-3 py-2 text-sm text-foreground hover:bg-muted">Employee directory / پرونده پرسنل</Link>
         </div>
         {canManageStaff && (
           <Button ref={addTriggerRef} onClick={openAdd}>
