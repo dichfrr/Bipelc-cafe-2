@@ -30,9 +30,9 @@ jobs:
           npm --prefix frontend ci
       - name: Format changed source files
         run: |
-          npx oxfmt --write -- tests/release-config.test.ts
+          node node_modules/oxfmt/bin/oxfmt --write -- tests/release-config.test.ts
           cd frontend
-          npx oxfmt --write -- "src/app/(dashboard)/employees/page.tsx" "src/app/(dashboard)/staff/page.tsx"
+          node node_modules/oxfmt/bin/oxfmt --write -- "src/app/(dashboard)/employees/page.tsx" "src/app/(dashboard)/staff/page.tsx"
       - name: Commit formatting if needed
         run: |
           if git diff --quiet; then
