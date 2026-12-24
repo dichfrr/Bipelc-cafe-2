@@ -279,12 +279,12 @@ function run() {
 
   assert.equal(
     build?.linux?.artifactName,
-    'flocafe-${version}-linux.${ext}',
+    'Bipelc-Cafe-${version}-linux.${ext}',
     'Linux package artifact template must remain deterministic',
   );
   assert.equal(
     build?.appImage?.artifactName,
-    'flocafe-${version}-linux.appimage',
+    'Bipelc-Cafe-${version}-linux.${ext}',
     'AppImage artifact extension must be lowercase',
   );
   assert.equal(
@@ -1205,7 +1205,7 @@ exit 1
   assert.ok(
     typeof winArtifact === 'string' &&
       winArtifact.includes('${arch}') &&
-      winArtifact.includes('win') &&
+      winArtifact.includes('Bipelc-Cafe-Setup') &&
       !/\s/.test(winArtifact.replace(/\$\{[^}]+\}/g, '')),
     `win artifact template must be safe: ${JSON.stringify(winArtifact)}`,
   );

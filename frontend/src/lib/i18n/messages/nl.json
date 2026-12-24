@@ -3457,7 +3457,9 @@
     "downloadFailedToStart": "Het downloaden kon niet worden gestart. Probeer het opnieuw.",
     "autoCheckTitle": "Automatisch naar updates zoeken",
     "autoCheckDescription": "Indien aan, zoekt Flo Cafe bij het opstarten naar nieuwe versies en vraagt het voor het downloaden. Indien uit, gebruik Naar updates zoeken handmatig.",
-    "autoCheckToggleFailed": "De instelling voor automatische updates kon niet worden gewijzigd."
+    "autoCheckToggleFailed": "De instelling voor automatische updates kon niet worden gewijzigd.",
+    "checkNow": "Controleren op updates",
+    "checking": "Controleren…"
   },
   "qrMenu": {
     "classicBistro": "Klassieke Bistro",

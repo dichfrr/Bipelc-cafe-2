@@ -3457,7 +3457,9 @@
     "downloadFailedToStart": "Hindi masimulan ang pag-download. Subukan ulit.",
     "autoCheckTitle": "Awtomatikong tingnan ang mga update",
     "autoCheckDescription": "Kapag naka-on, tinitingnan ng Flo Cafe ang mga bagong bersyon sa pagsisimula at nagtatanong bago mag-download. Kapag naka-off, gamitin ang Tingnan ang mga Update nang mano-mano.",
-    "autoCheckToggleFailed": "Hindi mabago ang setting ng awtomatikong update."
+    "autoCheckToggleFailed": "Hindi mabago ang setting ng awtomatikong update.",
+    "checkNow": "Tingnan kung may update",
+    "checking": "Sinusuri…"
   },
   "qrMenu": {
     "classicBistro": "Klasikong Bistro",

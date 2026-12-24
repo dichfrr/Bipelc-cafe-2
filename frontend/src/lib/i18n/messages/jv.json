@@ -3457,7 +3457,9 @@
     "downloadFailedToStart": "Ora bisa miwiti undhuhan. Coba maneh.",
     "autoCheckTitle": "Priksa panganyaran kanthi otomatis",
     "autoCheckDescription": "Yen aktif, Flo Cafe mriksa versi anyar nalika diwiwiti lan takon sadurunge ngundhuh. Yen ora aktif, gunakake Priksa Panganyaran kanthi manual.",
-    "autoCheckToggleFailed": "Ora bisa ngowahi pangaturan panganyaran otomatis."
+    "autoCheckToggleFailed": "Ora bisa ngowahi pangaturan panganyaran otomatis.",
+    "checkNow": "Priksa nganyari",
+    "checking": "Lagi mriksa…"
   },
   "qrMenu": {
     "classicBistro": "Bistro Klasik",

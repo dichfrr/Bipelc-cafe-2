@@ -3457,7 +3457,9 @@
     "downloadFailedToStart": "İndirme başlatılamadı. Tekrar deneyin.",
     "autoCheckTitle": "Güncellemeleri otomatik denetle",
     "autoCheckDescription": "Açıkken Flo Cafe başlangıçta yeni sürümleri denetler ve indirmeden önce sorar. Kapalıyken Güncellemeleri denetle ile elle kontrol edin.",
-    "autoCheckToggleFailed": "Otomatik güncelleme ayarı değiştirilemedi."
+    "autoCheckToggleFailed": "Otomatik güncelleme ayarı değiştirilemedi.",
+    "checkNow": "Güncellemeleri denetle",
+    "checking": "Denetleniyor…"
   },
   "qrMenu": {
     "classicBistro": "Klasik Bistro",

@@ -3457,7 +3457,9 @@
     "downloadFailedToStart": "Không thể bắt đầu tải xuống. Hãy thử lại.",
     "autoCheckTitle": "Tự động kiểm tra cập nhật",
     "autoCheckDescription": "Khi bật, Flo Cafe kiểm tra phiên bản mới lúc khởi động và hỏi trước khi tải xuống. Khi tắt, dùng Kiểm tra cập nhật để kiểm tra thủ công.",
-    "autoCheckToggleFailed": "Không thể thay đổi cài đặt cập nhật tự động."
+    "autoCheckToggleFailed": "Không thể thay đổi cài đặt cập nhật tự động.",
+    "checkNow": "Kiểm tra bản cập nhật",
+    "checking": "Đang kiểm tra…"
   },
   "qrMenu": {
     "classicBistro": "Bistro cổ điển",

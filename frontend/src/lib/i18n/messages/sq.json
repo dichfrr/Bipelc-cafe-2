@@ -3457,7 +3457,9 @@
     "downloadFailedToStart": "Shkarkimi nuk mund të nisej. Provoni sërish.",
     "autoCheckTitle": "Kontrollo automatikisht për përditësime",
     "autoCheckDescription": "Kur është aktiv, Flo Cafe kontrollon për versione të reja në nisje dhe pyet para shkarkimit. Kur është joaktiv, përdorni Kontrollo për përditësime manualisht.",
-    "autoCheckToggleFailed": "Cilësimi i përditësimeve automatike nuk mund të ndryshohej."
+    "autoCheckToggleFailed": "Cilësimi i përditësimeve automatike nuk mund të ndryshohej.",
+    "checkNow": "Kontrollo për përditësime",
+    "checking": "Duke kontrolluar…"
   },
   "qrMenu": {
     "classicBistro": "Bistro klasike",

@@ -10405,6 +10405,49 @@ export const MIGRATIONS: { version: number; name: string; up: () => void }[] = [
       }
     },
   },
+  {
+    version: 127,
+    name: 'add_employee_directory',
+    up: () => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS employees (
+          id TEXT PRIMARY KEY,
+          employee_number TEXT NOT NULL UNIQUE,
+          first_name TEXT NOT NULL,
+          last_name TEXT NOT NULL,
+          display_name TEXT,
+          phone TEXT,
+          email TEXT,
+          address TEXT,
+          emergency_contact_name TEXT,
+          emergency_contact_phone TEXT,
+          job_title TEXT,
+          department TEXT,
+          employment_status TEXT NOT NULL DEFAULT 'active'
+            CHECK (employment_status IN ('active', 'on_leave', 'terminated')),
+          start_date TEXT,
+          end_date TEXT,
+          notes TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          archived_at TEXT
+        );
+        CREATE INDEX IF NOT EXISTS idx_employees_status_name
+          ON employees(employment_status, last_name, first_name);
+        CREATE TABLE IF NOT EXISTS employee_audit_log (
+          id TEXT PRIMARY KEY,
+          employee_id TEXT REFERENCES employees(id) ON DELETE SET NULL,
+          actor_user_id TEXT,
+          action TEXT NOT NULL,
+          before_json TEXT,
+          after_json TEXT,
+          created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_employee_audit_log_employee
+          ON employee_audit_log(employee_id, created_at DESC);
+      `);
+    },
+  },
 ];
 
 export function backfillWhatsAppMessageAttempts(

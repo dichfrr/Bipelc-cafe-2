@@ -319,7 +319,18 @@ export default function StaffPage() {
   return (
     <div>
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-foreground">{t('title')}</h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-bold text-foreground">{t('title')}</h1>
+          <button
+            type="button"
+            onClick={() => {
+              window.location.href = '/employees';
+            }}
+            className="rounded-lg border border-border px-3 py-2 text-sm text-foreground hover:bg-muted"
+          >
+            Employee directory / پرونده پرسنل
+          </button>
+        </div>
         {canManageStaff && (
           <Button ref={addTriggerRef} onClick={openAdd}>
             <Plus size={16} className="me-1" /> {t('addButton')}
