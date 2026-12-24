@@ -1,0 +1,47 @@
+name: Temporary full HR and POS validation
+on:
+  push:
+    branches:
+      - feature/bipelc-integrated-people-payroll
+permissions:
+  contents: write
+jobs:
+  validate:
+    if: contains(github.event.head_commit.message, '[validate-full]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm ci
+        working-directory: frontend
+      - name: Format backend and frontend changes
+        run: |
+          npx oxfmt --write -- main/db.ts main/routes/employee-finance.ts main/routes/orders.ts tests/employee-finance.test.ts
+          cd frontend
+          npx oxfmt --write "src/components/pos/CartPanel.tsx" "src/app/(dashboard)/pos/page.tsx" "src/app/(dashboard)/employees/page.tsx" "src/app/(dashboard)/payroll/page.tsx"
+      - name: Employee finance and staff POS integration tests
+        run: npm run test:employee-finance
+      - name: Backend build
+        run: npm run build
+      - name: Frontend lint
+        run: npm run lint
+        working-directory: frontend
+      - name: Frontend build
+        run: npm run build
+        working-directory: frontend
+      - name: Commit formatter changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet; then
+            git add main/db.ts main/routes/employee-finance.ts main/routes/orders.ts tests/employee-finance.test.ts "frontend/src/components/pos/CartPanel.tsx" "frontend/src/app/(dashboard)/pos/page.tsx" "frontend/src/app/(dashboard)/employees/page.tsx" "frontend/src/app/(dashboard)/payroll/page.tsx"
+            git commit -m "style(hr-pos): format integrated employee workflow"
+            git push origin "${{ github.ref_name }}"
+          fi
