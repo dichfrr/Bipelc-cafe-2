@@ -26,13 +26,13 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Flo',
-  description: 'Smart Point of Sale for restaurants',
+  title: 'Bipelc Cafe',
+  description: 'Bipelc Cafe — point of sale for cafes and restaurants by Bipelc Studio',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'Flo',
+    title: 'Bipelc Cafe',
   },
   icons: {
     icon: [
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#3248FF',
+  themeColor: '#FFF1D6',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
