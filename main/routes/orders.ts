@@ -2443,6 +2443,9 @@ router.post(
           );
 
         const orderId = orderResult.lastInsertRowid;
+        if (staffEmployeeId) {
+          db.prepare('UPDATE orders SET staff_employee_id = ? WHERE id = ?').run(staffEmployeeId, orderId);
+        }
 
         let subtotal = 0;
         let totalTax = 0;
@@ -2646,6 +2649,8 @@ router.post(
             priceOverride,
             deduction,
             itemSubtotal,
+            staffPricing,
+            staffDiscountAmount,
           } = validatedItems[idx];
           const taxResult = documentTaxResults[idx];
 
@@ -2703,6 +2708,10 @@ router.post(
             productRequiresKitchen(product) ? 1 : 0,
           );
           insertOrderItemAddons(db, insertItemResult.lastInsertRowid, item.addons, itemCreatedAt);
+          if (staffEmployeeId) {
+            db.prepare('UPDATE order_items SET staff_regular_unit_price = ?, staff_pricing_mode = ?, staff_pricing_value = ?, staff_discount_amount = ?, staff_payable_unit_price = ? WHERE id = ?')
+              .run(menuUnitPrice, staffPricing?.pricing_mode || 'regular', staffPricing?.pricing_value ?? 0, staffDiscountAmount, unitPrice, insertItemResult.lastInsertRowid);
+          }
           if (priceOverride) {
             markItemPriceOverridden(db, insertItemResult.lastInsertRowid, {
               originalUnitPrice: menuUnitPrice,
@@ -2776,9 +2785,17 @@ router.post(
         }
         const roundOff = 0;
 
+        const staffRegularTotal = staffEmployeeId
+          ? validatedItems.reduce((sum, item) => sum + item.regularSubtotal, 0)
+          : 0;
+        const staffDiscountTotal = staffEmployeeId
+          ? validatedItems.reduce((sum, item) => sum + item.staffDiscountAmount, 0)
+          : 0;
+
         db.prepare(`
         UPDATE orders SET subtotal = ?, tax_amount = ?, tax_breakdown = ?, tax_snapshot = ?, total = ?,
-          service_charge = ?, packaging_charge = ?, charges_breakdown = ?, round_off = ?, updated_at = ? WHERE id = ?
+          service_charge = ?, packaging_charge = ?, charges_breakdown = ?, round_off = ?,
+          staff_regular_total = ?, staff_discount_total = ?, staff_payable_total = ?, updated_at = ? WHERE id = ?
       `).run(
           subtotal,
           taxRollup.taxAmount,
@@ -2789,9 +2806,60 @@ router.post(
           appliedPackagingCharge,
           engineColumns ? serializeAppliedCharges(resolvedCharges.charges) : null,
           roundOff,
+          staffRegularTotal,
+          staffDiscountTotal,
+          staffEmployeeId ? total : 0,
           now(),
           orderId,
         );
+
+        if (staffEmployeeId && staffPolicy) {
+          const currency = getTenantCurrency();
+          const businessDate = businessDateForInstant({
+            instant: new Date(),
+            timezone: getSettingValue('timezone') || 'UTC',
+            startTime: getSettingValue('business_day_start_time') || '00:00',
+          });
+          const monthStart = businessDate.slice(0, 7) + '-01';
+          const balance = Number((db.prepare("SELECT COALESCE(SUM(CASE WHEN direction = 'debit' THEN amount ELSE -amount END), 0) AS balance FROM employee_ledger WHERE employee_id = ? AND currency = ?")
+            .get(staffEmployeeId, currency) as any).balance || 0);
+          const spendForRange = (startDate: string, endDate: string) => Number((db.prepare("SELECT COALESCE(SUM(CASE WHEN direction = 'debit' THEN amount ELSE -amount END), 0) AS spent FROM employee_ledger WHERE employee_id = ? AND currency = ? AND business_date >= ? AND business_date <= ? AND entry_type IN ('staff_order', 'order_reversal')")
+            .get(staffEmployeeId, currency, startDate, endDate) as any).spent || 0);
+          const dailySpend = spendForRange(businessDate, businessDate);
+          const monthlySpend = spendForRange(monthStart, businessDate);
+          const exceeded: string[] = [];
+          if (Number(staffPolicy.outstanding_limit_enabled) === 1 && balance + total > Number(staffPolicy.outstanding_limit)) exceeded.push('outstanding');
+          if (Number(staffPolicy.daily_limit_enabled) === 1 && dailySpend + total > Number(staffPolicy.daily_limit)) exceeded.push('daily');
+          if (Number(staffPolicy.monthly_limit_enabled) === 1 && monthlySpend + total > Number(staffPolicy.monthly_limit)) exceeded.push('monthly');
+          if (exceeded.length) {
+            const reason = typeof body.staff_order_override_reason === 'string'
+              ? body.staff_order_override_reason.trim().slice(0, 500)
+              : '';
+            if (Number(staffPolicy.allow_manager_override) !== 1 ||
+                !hasPermission(authenticatedUserId, 'staff.privileged.manage') ||
+                reason.length < 10) {
+              throw Object.assign(new Error('Staff-order limit reached: ' + exceeded.join(', ')), {
+                statusCode: 409,
+                code: 'STAFF_ORDER_LIMIT_REACHED',
+              });
+            }
+            db.prepare('INSERT INTO employee_audit_log (id, employee_id, actor_user_id, action, before_json, after_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+              .run(randomUUID(), staffEmployeeId, authenticatedUserId, 'staff_order_limit_overridden',
+                JSON.stringify({ balance, daily_spend: dailySpend, monthly_spend: monthlySpend }),
+                JSON.stringify({ order_id: String(orderId), amount: total, exceeded, reason }),
+                now());
+          }
+          db.prepare("INSERT INTO employee_ledger (id, employee_id, entry_type, direction, amount, currency, business_date, source_type, source_id, idempotency_key, description, actor_user_id, created_at) VALUES (?, ?, 'staff_order', 'debit', ?, ?, ?, 'order', ?, ?, ?, ?, ?)")
+            .run(randomUUID(), staffEmployeeId, total, currency, businessDate, String(orderId),
+              'staff-order:' + String(orderId), 'Staff order ' + orderNumber,
+              authenticatedUserId, now());
+          recordOrderAudit(db, {
+            orderId: Number(orderId),
+            actorUserId: authenticatedUserId,
+            action: 'staff_order_created',
+            details: { employee_id: staffEmployeeId, payable_total: total, regular_total: staffRegularTotal, discount_total: staffDiscountTotal },
+          });
+        }
 
         if (table_id && type === 'dine_in') {
           db.prepare("UPDATE tables SET status = 'occupied', updated_at = ? WHERE id = ?").run(
