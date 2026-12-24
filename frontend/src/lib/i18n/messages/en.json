@@ -124,8 +124,8 @@
     "active": "Active",
     "add": "Add",
     "amount": "Amount",
-    "appDescription": "Smart Point of Sale for restaurants",
-    "appTitle": "Flo",
+    "appDescription": "Point of sale for cafes and restaurants",
+    "appTitle": "Bipelc Cafe",
     "brandName": "Bipelc Cafe",
     "businessNameFallback": "Store",
     "cancel": "Cancel",
@@ -148,7 +148,7 @@
     "justNow": "Just now",
     "loading": "Loading...",
     "loadingScreen": "Loading...",
-    "logoAlt": "Flo Cafe",
+    "logoAlt": "Bipelc Cafe",
     "maximize": "Maximize",
     "menu": "Menu",
     "minimize": "Minimize",
@@ -3457,7 +3457,9 @@
     "downloadFailedToStart": "Could not start the download. Try again.",
     "autoCheckTitle": "Check for updates automatically",
     "autoCheckDescription": "When on, Flo Cafe checks for new versions at startup and asks before downloading. When off, use Check for Updates to look manually.",
-    "autoCheckToggleFailed": "Could not change the automatic update setting."
+    "autoCheckToggleFailed": "Could not change the automatic update setting.",
+    "checkNow": "Check for updates",
+    "checking": "Checking…"
   },
   "qrMenu": {
     "classicBistro": "Classic Bistro",
