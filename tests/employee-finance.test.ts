@@ -25,8 +25,11 @@ const {
   assertOrThrow,
   closeDatabase,
   now,
+  seedCategory,
+  seedProduct,
 } = require('./helpers/test-setup');
 const { employeeFinanceRoutes } = require('../main/routes/employee-finance');
+const { orderRoutes } = require('../main/routes/orders');
 
 async function run() {
   console.log('Testing Employee Finance APIs...');
@@ -38,7 +41,10 @@ async function run() {
     VALUES (?, ?, ?, ?, 'active', ?, ?)
   `).run(employeeId, 'EMP-FIN-001', 'Test', 'Employee', now(), now());
 
-  const app = createApp({ '/api/employee-finance': employeeFinanceRoutes });
+  const app = createApp({
+    '/api/employee-finance': employeeFinanceRoutes,
+    '/api/orders': orderRoutes,
+  });
   const { baseUrl, server } = await startServer(app);
   try {
     const initial = await api(baseUrl, `/api/employee-finance/${employeeId}/finance`, {
@@ -202,6 +208,97 @@ async function run() {
       },
     );
     assertEqualOrThrow(lockedLine.status, 409, 'Paid payroll lines cannot be changed');
+
+
+    seedCategory(db, 'staff-order-category', 'Staff order tests');
+    seedProduct(db, 'staff-order-product', 'staff-order-category', 'Staff meal', 100, {
+      track_inventory: true,
+      stock_quantity: 5,
+    });
+    const pricingRule = await api(baseUrl, `/api/employee-finance/${employeeId}/pricing`, {
+      method: 'POST',
+      headers: { ...authHeader, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        product_id: 'staff-order-product',
+        pricing_mode: 'fixed',
+        pricing_value: 50,
+      }),
+    });
+    assertEqualOrThrow(pricingRule.status, 201, 'Manager can create a fixed staff price');
+    await api(baseUrl, `/api/employee-finance/${employeeId}/policy`, {
+      method: 'PUT',
+      headers: { ...authHeader, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ allow_manager_override: true }),
+    });
+
+    const refusedStaffOrder = await api(baseUrl, '/api/orders', {
+      method: 'POST',
+      headers: authHeader,
+      body: {
+        type: 'takeaway',
+        staff_employee_id: employeeId,
+        items: [{ product_id: 'staff-order-product', quantity: 1 }],
+      },
+    });
+    assertEqualOrThrow(refusedStaffOrder.status, 409, 'Staff-order daily limit is enforced by the order API');
+    assertEqualOrThrow(
+      refusedStaffOrder.data.code,
+      'STAFF_ORDER_LIMIT_REACHED',
+      'Staff-order limit refusal has a stable code',
+    );
+    assertEqualOrThrow(
+      (db.prepare("SELECT stock_quantity FROM products WHERE id = 'staff-order-product'").get() as any).stock_quantity,
+      5,
+      'A refused staff order does not consume stock',
+    );
+
+    const staffOrder = await api(baseUrl, '/api/orders', {
+      method: 'POST',
+      headers: authHeader,
+      body: {
+        type: 'takeaway',
+        staff_employee_id: employeeId,
+        staff_order_override_reason: 'Approved by owner for staff meal allowance',
+        items: [{ product_id: 'staff-order-product', quantity: 1 }],
+      },
+    });
+    assertEqualOrThrow(staffOrder.status, 201, 'Owner can override a staff-order limit with a reason');
+    assertEqualOrThrow(staffOrder.data.order.staff_employee_id, employeeId, 'Order records the selected employee');
+    assertEqualOrThrow(staffOrder.data.order.staff_regular_total, 100, 'Order snapshots regular menu value');
+    assertEqualOrThrow(staffOrder.data.order.staff_discount_total, 50, 'Order snapshots staff discount');
+    assertEqualOrThrow(staffOrder.data.order.staff_payable_total, 50, 'Order snapshots employee payable amount');
+    assertEqualOrThrow(staffOrder.data.order.items[0].unit_price, 50, 'Staff price is applied to the order item');
+    assertEqualOrThrow(
+      (db.prepare("SELECT stock_quantity FROM products WHERE id = 'staff-order-product'").get() as any).stock_quantity,
+      4,
+      'A successful staff order consumes stock',
+    );
+    const staffBalance = await api(baseUrl, `/api/employee-finance/${employeeId}/ledger`, {
+      method: 'GET',
+      headers: authHeader,
+    });
+    assertEqualOrThrow(staffBalance.data.summary.balance, 50, 'Staff order posts a ledger debit, not a cash receipt');
+
+    const cancelledStaffItem = await api(
+      baseUrl,
+      `/api/orders/${staffOrder.data.order.id}/items/${staffOrder.data.order.items[0].id}/cancel`,
+      {
+        method: 'PATCH',
+        headers: { ...authHeader, 'Content-Type': 'application/json' },
+        body: { reason: 'Staff order cancelled in test' },
+      },
+    );
+    assertEqualOrThrow(cancelledStaffItem.status, 200, 'Staff order item can be cancelled');
+    const reversedStaffBalance = await api(baseUrl, `/api/employee-finance/${employeeId}/ledger`, {
+      method: 'GET',
+      headers: authHeader,
+    });
+    assertEqualOrThrow(reversedStaffBalance.data.summary.balance, 0, 'Cancellation posts an append-only ledger reversal');
+    assertEqualOrThrow(
+      (db.prepare("SELECT stock_quantity FROM products WHERE id = 'staff-order-product'").get() as any).stock_quantity,
+      5,
+      'Cancelling a staff order restores inventory',
+    );
 
     const missing = await api(baseUrl, '/api/employee-finance/not-found/finance', {
       method: 'GET',
