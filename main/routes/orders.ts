@@ -2471,6 +2471,9 @@ router.post(
           deduction: ReturnType<typeof resolveInventoryDeduction>;
           itemSubtotal: number;
           itemId: string;
+          staffPricing: { pricing_mode: string; pricing_value: number } | null;
+          staffDiscountAmount: number;
+          regularSubtotal: number;
         }> = [];
 
         for (let idx = 0; idx < items.length; idx++) {
@@ -2496,6 +2499,31 @@ router.post(
             ? variantUnitPrice(variant, isOnlineOrder)
             : parseFloat(product.price);
           const menuUnitPrice = unitPrice;
+          let staffPricing: { pricing_mode: string; pricing_value: number } | null = null;
+          let staffDiscountAmount = 0;
+          if (staffEmployeeId) {
+            if (item.price_override !== undefined && item.price_override !== null) {
+              throw Object.assign(new Error('Manual price overrides are not allowed on staff orders'), {
+                statusCode: 403,
+                diagnosticCode: 'STAFF_ORDER_PRICE_OVERRIDE_FORBIDDEN',
+              });
+            }
+            const pricingAt = now();
+            const rule = db.prepare(
+              "SELECT pricing_mode, pricing_value FROM employee_item_pricing WHERE employee_id = ? AND product_id = ? AND (starts_at IS NULL OR starts_at <= ?) AND (ends_at IS NULL OR ends_at > ?) ORDER BY starts_at DESC, created_at DESC LIMIT 1",
+            ).get(staffEmployeeId, product.id, pricingAt, pricingAt) as
+              | { pricing_mode: string; pricing_value: number }
+              | undefined;
+            if (rule) {
+              staffPricing = rule;
+              const value = Number(rule.pricing_value);
+              if (rule.pricing_mode === 'fixed') unitPrice = value;
+              else if (rule.pricing_mode === 'percentage_discount') unitPrice = menuUnitPrice * (1 - value / 100);
+              else if (rule.pricing_mode === 'amount_discount') unitPrice = Math.max(0, menuUnitPrice - value);
+              else if (rule.pricing_mode === 'free') unitPrice = 0;
+              staffDiscountAmount = Math.max(0, menuUnitPrice - unitPrice) * quantity;
+            }
+          }
           let priceOverride: PriceOverrideInput | null = null;
           if (item.price_override !== undefined && item.price_override !== null) {
             if (!hasPermission(authenticatedUserId, ITEM_PRICE_OVERRIDE_PERMISSION)) {
@@ -2521,6 +2549,7 @@ router.post(
           }
 
           let itemSubtotal = unitPrice * quantity;
+          let addonSubtotal = 0;
           if (item.addons && Array.isArray(item.addons)) {
             for (const addon of item.addons) {
               if (!addon) continue;
@@ -2539,9 +2568,12 @@ router.post(
                 }
               }
               const addonQty = addon.quantity || 1;
-              itemSubtotal += (addon.price || 0) * addonQty * quantity;
+              const addonAmount = (addon.price || 0) * addonQty * quantity;
+              addonSubtotal += addonAmount;
+              itemSubtotal += addonAmount;
             }
           }
+          const regularSubtotal = menuUnitPrice * quantity + addonSubtotal;
           itemSubtotal = Math.max(0, itemSubtotal - itemDiscount);
 
           const itemId = String(item.id || item.product_id || idx + 1);
@@ -2556,6 +2588,9 @@ router.post(
             deduction,
             itemSubtotal,
             itemId,
+            staffPricing,
+            staffDiscountAmount,
+            regularSubtotal,
           });
         }
 
