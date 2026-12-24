@@ -89,6 +89,14 @@ async function run() {
     assertEqualOrThrow(ledger.data.summary.balance, 12.5, 'Ledger balance is computed from append-only entries');
     assertOrThrow(ledger.data.entries.length === 1, 'Ledger returns recorded entry');
 
+    let immutableLedger = false;
+    try {
+      db.prepare("UPDATE employee_ledger SET amount = 99 WHERE id = 'ledger-test-1'").run();
+    } catch (error) {
+      immutableLedger = String(error?.message || error).includes('append-only');
+    }
+    assertOrThrow(immutableLedger, 'Ledger rejects mutation of posted entries');
+
     const missing = await api(baseUrl, '/api/employee-finance/not-found/finance', {
       method: 'GET', headers: authHeader,
     });
