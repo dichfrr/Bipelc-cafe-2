@@ -209,7 +209,6 @@ async function run() {
     );
     assertEqualOrThrow(lockedLine.status, 409, 'Paid payroll lines cannot be changed');
 
-
     seedCategory(db, 'staff-order-category', 'Staff order tests');
     seedProduct(db, 'staff-order-product', 'staff-order-category', 'Staff meal', 100, {
       track_inventory: true,
@@ -237,7 +236,15 @@ async function run() {
       'Manager override policy response is enabled',
     );
     assertEqualOrThrow(
-      Number((db.prepare('SELECT allow_manager_override FROM employee_staff_policies WHERE employee_id = ?').get(employeeId) as any).allow_manager_override),
+      Number(
+        (
+          db
+            .prepare(
+              'SELECT allow_manager_override FROM employee_staff_policies WHERE employee_id = ?',
+            )
+            .get(employeeId) as any
+        ).allow_manager_override,
+      ),
       1,
       'Staff-order manager override policy is persisted',
     );
@@ -251,14 +258,22 @@ async function run() {
         items: [{ product_id: 'staff-order-product', quantity: 1 }],
       },
     });
-    assertEqualOrThrow(refusedStaffOrder.status, 409, 'Staff-order daily limit is enforced by the order API');
+    assertEqualOrThrow(
+      refusedStaffOrder.status,
+      409,
+      'Staff-order daily limit is enforced by the order API',
+    );
     assertEqualOrThrow(
       refusedStaffOrder.data.code,
       'STAFF_ORDER_LIMIT_REACHED',
       'Staff-order limit refusal has a stable code',
     );
     assertEqualOrThrow(
-      (db.prepare("SELECT stock_quantity FROM products WHERE id = 'staff-order-product'").get() as any).stock_quantity,
+      (
+        db
+          .prepare("SELECT stock_quantity FROM products WHERE id = 'staff-order-product'")
+          .get() as any
+      ).stock_quantity,
       5,
       'A refused staff order does not consume stock',
     );
@@ -273,14 +288,42 @@ async function run() {
         items: [{ product_id: 'staff-order-product', quantity: 1 }],
       },
     });
-    assertEqualOrThrow(staffOrder.status, 201, 'Owner can override a staff-order limit with a reason');
-    assertEqualOrThrow(staffOrder.data.order.staff_employee_id, employeeId, 'Order records the selected employee');
-    assertEqualOrThrow(staffOrder.data.order.staff_regular_total, 100, 'Order snapshots regular menu value');
-    assertEqualOrThrow(staffOrder.data.order.staff_discount_total, 50, 'Order snapshots staff discount');
-    assertEqualOrThrow(staffOrder.data.order.staff_payable_total, 50, 'Order snapshots employee payable amount');
-    assertEqualOrThrow(staffOrder.data.order.items[0].unit_price, 50, 'Staff price is applied to the order item');
     assertEqualOrThrow(
-      (db.prepare("SELECT stock_quantity FROM products WHERE id = 'staff-order-product'").get() as any).stock_quantity,
+      staffOrder.status,
+      201,
+      'Owner can override a staff-order limit with a reason',
+    );
+    assertEqualOrThrow(
+      staffOrder.data.order.staff_employee_id,
+      employeeId,
+      'Order records the selected employee',
+    );
+    assertEqualOrThrow(
+      staffOrder.data.order.staff_regular_total,
+      100,
+      'Order snapshots regular menu value',
+    );
+    assertEqualOrThrow(
+      staffOrder.data.order.staff_discount_total,
+      50,
+      'Order snapshots staff discount',
+    );
+    assertEqualOrThrow(
+      staffOrder.data.order.staff_payable_total,
+      50,
+      'Order snapshots employee payable amount',
+    );
+    assertEqualOrThrow(
+      staffOrder.data.order.items[0].unit_price,
+      50,
+      'Staff price is applied to the order item',
+    );
+    assertEqualOrThrow(
+      (
+        db
+          .prepare("SELECT stock_quantity FROM products WHERE id = 'staff-order-product'")
+          .get() as any
+      ).stock_quantity,
       4,
       'A successful staff order consumes stock',
     );
@@ -288,7 +331,11 @@ async function run() {
       method: 'GET',
       headers: authHeader,
     });
-    assertEqualOrThrow(staffBalance.data.summary.balance, 50, 'Staff order posts a ledger debit, not a cash receipt');
+    assertEqualOrThrow(
+      staffBalance.data.summary.balance,
+      50,
+      'Staff order posts a ledger debit, not a cash receipt',
+    );
 
     const cancelledStaffItem = await api(
       baseUrl,
@@ -304,9 +351,17 @@ async function run() {
       method: 'GET',
       headers: authHeader,
     });
-    assertEqualOrThrow(reversedStaffBalance.data.summary.balance, 0, 'Cancellation posts an append-only ledger reversal');
     assertEqualOrThrow(
-      (db.prepare("SELECT stock_quantity FROM products WHERE id = 'staff-order-product'").get() as any).stock_quantity,
+      reversedStaffBalance.data.summary.balance,
+      0,
+      'Cancellation posts an append-only ledger reversal',
+    );
+    assertEqualOrThrow(
+      (
+        db
+          .prepare("SELECT stock_quantity FROM products WHERE id = 'staff-order-product'")
+          .get() as any
+      ).stock_quantity,
       5,
       'Cancelling a staff order restores inventory',
     );

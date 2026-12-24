@@ -1369,16 +1369,40 @@ function reverseStaffOrderLedger(
   if (db.prepare('SELECT 1 FROM employee_ledger WHERE idempotency_key = ?').get(idempotencyKey)) {
     return;
   }
-  const original = db.prepare("SELECT currency, business_date FROM employee_ledger WHERE employee_id = ? AND source_type = 'order' AND source_id = ? AND entry_type = 'staff_order' ORDER BY created_at LIMIT 1")
+  const original = db
+    .prepare(
+      "SELECT currency, business_date FROM employee_ledger WHERE employee_id = ? AND source_type = 'order' AND source_id = ? AND entry_type = 'staff_order' ORDER BY created_at LIMIT 1",
+    )
     .get(employeeId, String(orderId)) as { currency: string; business_date: string } | undefined;
   if (!original) return;
-  const balance = Number((db.prepare("SELECT COALESCE(SUM(CASE WHEN direction = 'debit' THEN amount ELSE -amount END), 0) AS balance FROM employee_ledger WHERE employee_id = ? AND source_type = 'order' AND source_id = ?")
-    .get(employeeId, String(orderId)) as any).balance || 0);
-  const amount = Math.min(Math.max(0, balance), requestedAmount == null ? Math.max(0, balance) : Math.max(0, requestedAmount));
+  const balance = Number(
+    (
+      db
+        .prepare(
+          "SELECT COALESCE(SUM(CASE WHEN direction = 'debit' THEN amount ELSE -amount END), 0) AS balance FROM employee_ledger WHERE employee_id = ? AND source_type = 'order' AND source_id = ?",
+        )
+        .get(employeeId, String(orderId)) as any
+    ).balance || 0,
+  );
+  const amount = Math.min(
+    Math.max(0, balance),
+    requestedAmount == null ? Math.max(0, balance) : Math.max(0, requestedAmount),
+  );
   if (amount <= 0) return;
-  db.prepare("INSERT INTO employee_ledger (id, employee_id, entry_type, direction, amount, currency, business_date, source_type, source_id, idempotency_key, description, actor_user_id, created_at) VALUES (?, ?, 'order_reversal', 'credit', ?, ?, ?, 'order', ?, ?, ?, ?, ?)")
-    .run(randomUUID(), employeeId, amount, original.currency, original.business_date, String(orderId),
-      idempotencyKey, description, actorUserId, now());
+  db.prepare(
+    "INSERT INTO employee_ledger (id, employee_id, entry_type, direction, amount, currency, business_date, source_type, source_id, idempotency_key, description, actor_user_id, created_at) VALUES (?, ?, 'order_reversal', 'credit', ?, ?, ?, 'order', ?, ?, ?, ?, ?)",
+  ).run(
+    randomUUID(),
+    employeeId,
+    amount,
+    original.currency,
+    original.business_date,
+    String(orderId),
+    idempotencyKey,
+    description,
+    actorUserId,
+    now(),
+  );
 }
 
 function cancelOrderItemAndRestoreStock(
@@ -2010,11 +2034,17 @@ router.post(
       }
 
       const staffEmployeeId = typeof staff_employee_id === 'string' ? staff_employee_id.trim() : '';
-      if (staff_employee_id !== undefined && staff_employee_id !== null && (!staffEmployeeId || staffEmployeeId.length > 128)) {
+      if (
+        staff_employee_id !== undefined &&
+        staff_employee_id !== null &&
+        (!staffEmployeeId || staffEmployeeId.length > 128)
+      ) {
         return res.status(400).json({ error: 'Invalid staff employee selection' });
       }
       if (staffEmployeeId && (type !== 'takeaway' || table_id || customer_id)) {
-        return res.status(400).json({ error: 'Staff orders must be takeaway orders without a table or customer' });
+        return res
+          .status(400)
+          .json({ error: 'Staff orders must be takeaway orders without a table or customer' });
       }
 
       if (
@@ -2376,15 +2406,22 @@ router.post(
         }
         let staffPolicy: Record<string, any> | null = null;
         if (staffEmployeeId) {
-          const staffEmployee = db.prepare("SELECT id, employment_status FROM employees WHERE id = ? AND archived_at IS NULL")
+          const staffEmployee = db
+            .prepare(
+              'SELECT id, employment_status FROM employees WHERE id = ? AND archived_at IS NULL',
+            )
             .get(staffEmployeeId) as { id: string; employment_status: string } | undefined;
           if (!staffEmployee || staffEmployee.employment_status !== 'active') {
             throw Object.assign(new Error('Selected employee is not active'), { statusCode: 404 });
           }
-          staffPolicy = db.prepare('SELECT * FROM employee_staff_policies WHERE employee_id = ?')
-            .get(staffEmployeeId) as Record<string, any> | undefined || null;
+          staffPolicy =
+            (db
+              .prepare('SELECT * FROM employee_staff_policies WHERE employee_id = ?')
+              .get(staffEmployeeId) as Record<string, any> | undefined) || null;
           if (!staffPolicy || Number(staffPolicy.staff_orders_enabled) !== 1) {
-            throw Object.assign(new Error('Staff orders are disabled for this employee'), { statusCode: 409 });
+            throw Object.assign(new Error('Staff orders are disabled for this employee'), {
+              statusCode: 409,
+            });
           }
         }
 
@@ -2468,7 +2505,10 @@ router.post(
 
         const orderId = orderResult.lastInsertRowid;
         if (staffEmployeeId) {
-          db.prepare('UPDATE orders SET staff_employee_id = ? WHERE id = ?').run(staffEmployeeId, orderId);
+          db.prepare('UPDATE orders SET staff_employee_id = ? WHERE id = ?').run(
+            staffEmployeeId,
+            orderId,
+          );
         }
 
         let subtotal = 0;
@@ -2530,23 +2570,30 @@ router.post(
           let staffDiscountAmount = 0;
           if (staffEmployeeId) {
             if (item.price_override !== undefined && item.price_override !== null) {
-              throw Object.assign(new Error('Manual price overrides are not allowed on staff orders'), {
-                statusCode: 403,
-                diagnosticCode: 'STAFF_ORDER_PRICE_OVERRIDE_FORBIDDEN',
-              });
+              throw Object.assign(
+                new Error('Manual price overrides are not allowed on staff orders'),
+                {
+                  statusCode: 403,
+                  diagnosticCode: 'STAFF_ORDER_PRICE_OVERRIDE_FORBIDDEN',
+                },
+              );
             }
             const pricingAt = now();
-            const rule = db.prepare(
-              "SELECT pricing_mode, pricing_value FROM employee_item_pricing WHERE employee_id = ? AND product_id = ? AND (starts_at IS NULL OR starts_at <= ?) AND (ends_at IS NULL OR ends_at > ?) ORDER BY starts_at DESC, created_at DESC LIMIT 1",
-            ).get(staffEmployeeId, product.id, pricingAt, pricingAt) as
+            const rule = db
+              .prepare(
+                'SELECT pricing_mode, pricing_value FROM employee_item_pricing WHERE employee_id = ? AND product_id = ? AND (starts_at IS NULL OR starts_at <= ?) AND (ends_at IS NULL OR ends_at > ?) ORDER BY starts_at DESC, created_at DESC LIMIT 1',
+              )
+              .get(staffEmployeeId, product.id, pricingAt, pricingAt) as
               | { pricing_mode: string; pricing_value: number }
               | undefined;
             if (rule) {
               staffPricing = rule;
               const value = Number(rule.pricing_value);
               if (rule.pricing_mode === 'fixed') unitPrice = value;
-              else if (rule.pricing_mode === 'percentage_discount') unitPrice = menuUnitPrice * (1 - value / 100);
-              else if (rule.pricing_mode === 'amount_discount') unitPrice = Math.max(0, menuUnitPrice - value);
+              else if (rule.pricing_mode === 'percentage_discount')
+                unitPrice = menuUnitPrice * (1 - value / 100);
+              else if (rule.pricing_mode === 'amount_discount')
+                unitPrice = Math.max(0, menuUnitPrice - value);
               else if (rule.pricing_mode === 'free') unitPrice = 0;
               staffDiscountAmount = Math.max(0, menuUnitPrice - unitPrice) * quantity;
             }
@@ -2733,8 +2780,16 @@ router.post(
           );
           insertOrderItemAddons(db, insertItemResult.lastInsertRowid, item.addons, itemCreatedAt);
           if (staffEmployeeId) {
-            db.prepare('UPDATE order_items SET staff_regular_unit_price = ?, staff_pricing_mode = ?, staff_pricing_value = ?, staff_discount_amount = ?, staff_payable_unit_price = ? WHERE id = ?')
-              .run(menuUnitPrice, staffPricing?.pricing_mode || 'regular', staffPricing?.pricing_value ?? 0, staffDiscountAmount, unitPrice, insertItemResult.lastInsertRowid);
+            db.prepare(
+              'UPDATE order_items SET staff_regular_unit_price = ?, staff_pricing_mode = ?, staff_pricing_value = ?, staff_discount_amount = ?, staff_payable_unit_price = ? WHERE id = ?',
+            ).run(
+              menuUnitPrice,
+              staffPricing?.pricing_mode || 'regular',
+              staffPricing?.pricing_value ?? 0,
+              staffDiscountAmount,
+              unitPrice,
+              insertItemResult.lastInsertRowid,
+            );
           }
           if (priceOverride) {
             markItemPriceOverridden(db, insertItemResult.lastInsertRowid, {
@@ -2845,43 +2900,94 @@ router.post(
             startTime: getSettingValue('business_day_start_time') || '00:00',
           });
           const monthStart = businessDate.slice(0, 7) + '-01';
-          const balance = Number((db.prepare("SELECT COALESCE(SUM(CASE WHEN direction = 'debit' THEN amount ELSE -amount END), 0) AS balance FROM employee_ledger WHERE employee_id = ? AND currency = ?")
-            .get(staffEmployeeId, currency) as any).balance || 0);
-          const spendForRange = (startDate: string, endDate: string) => Number((db.prepare("SELECT COALESCE(SUM(CASE WHEN direction = 'debit' THEN amount ELSE -amount END), 0) AS spent FROM employee_ledger WHERE employee_id = ? AND currency = ? AND business_date >= ? AND business_date <= ? AND entry_type IN ('staff_order', 'order_reversal')")
-            .get(staffEmployeeId, currency, startDate, endDate) as any).spent || 0);
+          const balance = Number(
+            (
+              db
+                .prepare(
+                  "SELECT COALESCE(SUM(CASE WHEN direction = 'debit' THEN amount ELSE -amount END), 0) AS balance FROM employee_ledger WHERE employee_id = ? AND currency = ?",
+                )
+                .get(staffEmployeeId, currency) as any
+            ).balance || 0,
+          );
+          const spendForRange = (startDate: string, endDate: string) =>
+            Number(
+              (
+                db
+                  .prepare(
+                    "SELECT COALESCE(SUM(CASE WHEN direction = 'debit' THEN amount ELSE -amount END), 0) AS spent FROM employee_ledger WHERE employee_id = ? AND currency = ? AND business_date >= ? AND business_date <= ? AND entry_type IN ('staff_order', 'order_reversal')",
+                  )
+                  .get(staffEmployeeId, currency, startDate, endDate) as any
+              ).spent || 0,
+            );
           const dailySpend = spendForRange(businessDate, businessDate);
           const monthlySpend = spendForRange(monthStart, businessDate);
           const exceeded: string[] = [];
-          if (Number(staffPolicy.outstanding_limit_enabled) === 1 && balance + total > Number(staffPolicy.outstanding_limit)) exceeded.push('outstanding');
-          if (Number(staffPolicy.daily_limit_enabled) === 1 && dailySpend + total > Number(staffPolicy.daily_limit)) exceeded.push('daily');
-          if (Number(staffPolicy.monthly_limit_enabled) === 1 && monthlySpend + total > Number(staffPolicy.monthly_limit)) exceeded.push('monthly');
+          if (
+            Number(staffPolicy.outstanding_limit_enabled) === 1 &&
+            balance + total > Number(staffPolicy.outstanding_limit)
+          )
+            exceeded.push('outstanding');
+          if (
+            Number(staffPolicy.daily_limit_enabled) === 1 &&
+            dailySpend + total > Number(staffPolicy.daily_limit)
+          )
+            exceeded.push('daily');
+          if (
+            Number(staffPolicy.monthly_limit_enabled) === 1 &&
+            monthlySpend + total > Number(staffPolicy.monthly_limit)
+          )
+            exceeded.push('monthly');
           if (exceeded.length) {
-            const reason = typeof body.staff_order_override_reason === 'string'
-              ? body.staff_order_override_reason.trim().slice(0, 500)
-              : '';
-            if (Number(staffPolicy.allow_manager_override) !== 1 ||
-                !hasPermission(authenticatedUserId, 'staff.privileged.manage') ||
-                reason.length < 10) {
+            const reason =
+              typeof body.staff_order_override_reason === 'string'
+                ? body.staff_order_override_reason.trim().slice(0, 500)
+                : '';
+            if (
+              Number(staffPolicy.allow_manager_override) !== 1 ||
+              !hasPermission(authenticatedUserId, 'staff.privileged.manage') ||
+              reason.length < 10
+            ) {
               throw Object.assign(new Error('Staff-order limit reached: ' + exceeded.join(', ')), {
                 statusCode: 409,
                 code: 'STAFF_ORDER_LIMIT_REACHED',
               });
             }
-            db.prepare('INSERT INTO employee_audit_log (id, employee_id, actor_user_id, action, before_json, after_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-              .run(randomUUID(), staffEmployeeId, authenticatedUserId, 'staff_order_limit_overridden',
-                JSON.stringify({ balance, daily_spend: dailySpend, monthly_spend: monthlySpend }),
-                JSON.stringify({ order_id: String(orderId), amount: total, exceeded, reason }),
-                now());
+            db.prepare(
+              'INSERT INTO employee_audit_log (id, employee_id, actor_user_id, action, before_json, after_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            ).run(
+              randomUUID(),
+              staffEmployeeId,
+              authenticatedUserId,
+              'staff_order_limit_overridden',
+              JSON.stringify({ balance, daily_spend: dailySpend, monthly_spend: monthlySpend }),
+              JSON.stringify({ order_id: String(orderId), amount: total, exceeded, reason }),
+              now(),
+            );
           }
-          db.prepare("INSERT INTO employee_ledger (id, employee_id, entry_type, direction, amount, currency, business_date, source_type, source_id, idempotency_key, description, actor_user_id, created_at) VALUES (?, ?, 'staff_order', 'debit', ?, ?, ?, 'order', ?, ?, ?, ?, ?)")
-            .run(randomUUID(), staffEmployeeId, total, currency, businessDate, String(orderId),
-              'staff-order:' + String(orderId), 'Staff order ' + orderNumber,
-              authenticatedUserId, now());
+          db.prepare(
+            "INSERT INTO employee_ledger (id, employee_id, entry_type, direction, amount, currency, business_date, source_type, source_id, idempotency_key, description, actor_user_id, created_at) VALUES (?, ?, 'staff_order', 'debit', ?, ?, ?, 'order', ?, ?, ?, ?, ?)",
+          ).run(
+            randomUUID(),
+            staffEmployeeId,
+            total,
+            currency,
+            businessDate,
+            String(orderId),
+            'staff-order:' + String(orderId),
+            'Staff order ' + orderNumber,
+            authenticatedUserId,
+            now(),
+          );
           recordOrderAudit(db, {
             orderId: Number(orderId),
             actorUserId: authenticatedUserId,
             action: 'staff_order_created',
-            details: { employee_id: staffEmployeeId, payable_total: total, regular_total: staffRegularTotal, discount_total: staffDiscountTotal },
+            details: {
+              employee_id: staffEmployeeId,
+              payable_total: total,
+              regular_total: staffRegularTotal,
+              discount_total: staffDiscountTotal,
+            },
           });
         }
 

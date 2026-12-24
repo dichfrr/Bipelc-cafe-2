@@ -10625,15 +10625,33 @@ export const MIGRATIONS: { version: number; name: string; up: () => void }[] = [
         }
       };
       addColumn('orders', 'staff_employee_id', 'TEXT REFERENCES employees(id) ON DELETE RESTRICT');
-      addColumn('orders', 'staff_regular_total', 'REAL NOT NULL DEFAULT 0 CHECK (staff_regular_total >= 0)');
-      addColumn('orders', 'staff_discount_total', 'REAL NOT NULL DEFAULT 0 CHECK (staff_discount_total >= 0)');
-      addColumn('orders', 'staff_payable_total', 'REAL NOT NULL DEFAULT 0 CHECK (staff_payable_total >= 0)');
+      addColumn(
+        'orders',
+        'staff_regular_total',
+        'REAL NOT NULL DEFAULT 0 CHECK (staff_regular_total >= 0)',
+      );
+      addColumn(
+        'orders',
+        'staff_discount_total',
+        'REAL NOT NULL DEFAULT 0 CHECK (staff_discount_total >= 0)',
+      );
+      addColumn(
+        'orders',
+        'staff_payable_total',
+        'REAL NOT NULL DEFAULT 0 CHECK (staff_payable_total >= 0)',
+      );
       addColumn('order_items', 'staff_regular_unit_price', 'REAL');
       addColumn('order_items', 'staff_pricing_mode', 'TEXT');
       addColumn('order_items', 'staff_pricing_value', 'REAL');
-      addColumn('order_items', 'staff_discount_amount', 'REAL NOT NULL DEFAULT 0 CHECK (staff_discount_amount >= 0)');
+      addColumn(
+        'order_items',
+        'staff_discount_amount',
+        'REAL NOT NULL DEFAULT 0 CHECK (staff_discount_amount >= 0)',
+      );
       addColumn('order_items', 'staff_payable_unit_price', 'REAL');
-      db.exec('CREATE INDEX IF NOT EXISTS idx_orders_staff_employee ON orders(staff_employee_id, created_at)');
+      db.exec(
+        'CREATE INDEX IF NOT EXISTS idx_orders_staff_employee ON orders(staff_employee_id, created_at)',
+      );
     },
   },
 ];
