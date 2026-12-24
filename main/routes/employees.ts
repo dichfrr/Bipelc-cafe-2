@@ -144,7 +144,8 @@ router.get('/', requirePermission('staff.view'), (req: Request, res: Response) =
 
   if (search) {
     clauses.push(
-      '(employee_number LIKE ? OR first_name LIKE ? OR last_name LIKE ? OR phone LIKE ? OR job_title LIKE ?)',
+      '(employee_number LIKE ? OR first_name LIKE ? OR last_name LIKE ? OR phone LIKE ? ' +
+        'OR job_title LIKE ?)',
     );
     const term = `%${search}%`;
     params.push(term, term, term, term, term);
