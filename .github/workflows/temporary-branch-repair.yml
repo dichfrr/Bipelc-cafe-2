@@ -1,0 +1,36 @@
+name: Temporary branch repair
+on:
+  push:
+    branches:
+      - feature/bipelc-integrated-people-payroll
+permissions:
+  contents: write
+jobs:
+  repair:
+    if: contains(github.event.head_commit.message, '[repair-ci]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Format the two files rejected by CI
+        run: npx oxfmt --write -- main/routes/employee-finance.ts tests/employee-finance.test.ts
+      - name: Regenerate print label derived file
+        run: node scripts/generate-print-labels.cjs
+      - name: Verify generated print labels
+        run: node scripts/generate-print-labels.cjs --check
+      - name: Commit verified repair
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet; then
+            git add main/routes/employee-finance.ts tests/employee-finance.test.ts main/print/print-labels.generated.ts
+            git commit -m "fix: format employee finance and refresh print labels"
+            git push origin "${{ github.ref_name }}"
+          fi
