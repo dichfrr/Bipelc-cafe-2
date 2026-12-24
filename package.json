@@ -479,7 +479,7 @@
     ],
     "publish": {
       "provider": "github",
-      "owner": "FreeOpenSourcePOS",
+      "owner": "dichfrr",
       "repo": "FloCafe",
       "releaseType": "release",
       "channel": "latest"
@@ -513,7 +513,7 @@
         }
       ],
       "icon": "assets/icon.ico",
-      "artifactName": "bipelc-cafe-${version}-win-${arch}.${ext}"
+      "artifactName": "Bipelc-Cafe-Setup-${version}-${arch}.${ext}"
     },
     "appx": {
       "applicationId": "FloCafe",
@@ -551,9 +551,9 @@
       "hardenedRuntime": true,
       "gatekeeperAssess": false,
       "notarize": true,
-      "artifactName": "bipelc-cafe-${version}-mac-${arch}.${ext}",
+      "artifactName": "Bipelc-Cafe-${version}-mac-${arch}.${ext}",
       "extendInfo": {
-        "NSLocalNetworkUsageDescription": "Flo Cafe connects to thermal printers, KDS displays, and the Waiter & Table Terminal on your local network.",
+        "NSLocalNetworkUsageDescription": "Bipelc Cafe connects to thermal printers, KDS displays, and waiter terminals on your local network.",
         "NSBonjourServices": [
           "_http._tcp",
           "_pdl-datastream._tcp",
@@ -629,7 +629,7 @@
       "icon": "assets",
       "category": "Office",
       "executableName": "flocafe",
-      "artifactName": "bipelc-cafe-${version}-linux.${ext}",
+      "artifactName": "Bipelc-Cafe-${version}-linux.${ext}",
       "extraFiles": [
         {
           "from": "assets/com.flo.desktop.metainfo.xml",
@@ -643,7 +643,7 @@
       "desktop": {
         "entry": {
           "Name": "Bipelc Cafe",
-          "Comment": "Free, open-source POS for cafes and restaurants",
+          "Comment": "Point of Sale for cafes and restaurants",
           "GenericName": "Point of Sale",
           "Keywords": "pos;point of sale;restaurant;cafe;billing;invoice;",
           "StartupWMClass": "flo-desktop"
@@ -651,7 +651,7 @@
       }
     },
     "appImage": {
-      "artifactName": "bipelc-cafe-${version}-linux.appimage"
+      "artifactName": "Bipelc-Cafe-${version}-linux.${ext}"
     },
     "snapcraft": {
       "base": "core24",
