@@ -3457,7 +3457,9 @@
     "downloadFailedToStart": "An kasa fara saukewa. Sake gwadawa.",
     "autoCheckTitle": "Duba sabuntawa da kansa",
     "autoCheckDescription": "Idan yana kunne, Flo Cafe yana duba sababbin sigogi idan ya tashi kuma yana tambaya kafin saukewa. Idan a kashe, yi amfani da Duba Sabuntawa don dubawa da hannu.",
-    "autoCheckToggleFailed": "An kasa sauya saitin sabuntawa da kansa."
+    "autoCheckToggleFailed": "An kasa sauya saitin sabuntawa da kansa.",
+    "checkNow": "Duba sabuntawa",
+    "checking": "Ana dubawa…"
   },
   "qrMenu": {
     "classicBistro": "Bistro na Gargajiya",
