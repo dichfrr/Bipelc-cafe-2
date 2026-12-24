@@ -16,7 +16,7 @@ export default function UpdateBadge() {
   const t = useTranslations('update');
   const status = updateStatus?.status;
 
-  if (!isElectron) return null;
+  if (!isElectron || status === 'store-managed' || status === 'linux-managed' || status === 'dev-mode') return null;
 
   const checking = status === 'checking';
   const available = status === 'available';
