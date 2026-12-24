@@ -96,22 +96,28 @@ export default function PayrollPage() {
     setLines((data.lines || []) as PayrollLine[]);
   }, []);
 
-  useEffect(() => {
-    let alive = true;
-    Promise.all([api.get('/employees'), api.get('/employee-finance/payroll')])
-      .then(([employeeResult, payrollResult]) => {
-        if (!alive) return;
-        const people = (employeeResult.data.employees || []) as Employee[];
-        const list = (payrollResult.data.periods || []) as PayrollPeriod[];
-        setEmployees(people);
-        setPeriods(list);
-        setEmployeeId(people.find((person) => person.employment_status === 'active')?.id || '');
-        setSelectedPeriodId(list[0]?.id || '');
-      })
-      .catch(() => toast.error(tr('Could not load payroll data', 'بارگذاری اطلاعات حقوق انجام نشد')))
-      .finally(() => { if (alive) setLoading(false); });
-    return () => { alive = false; };
+  const loadInitialData = useCallback(async () => {
+    try {
+      const [employeeResult, payrollResult] = await Promise.all([
+        api.get('/employees'),
+        api.get('/employee-finance/payroll'),
+      ]);
+      const people = (employeeResult.data.employees || []) as Employee[];
+      const list = (payrollResult.data.periods || []) as PayrollPeriod[];
+      setEmployees(people);
+      setPeriods(list);
+      setEmployeeId(people.find((person) => person.employment_status === 'active')?.id || '');
+      setSelectedPeriodId(list[0]?.id || '');
+    } catch {
+      toast.error(tr('Could not load payroll data', 'بارگذاری اطلاعات حقوق انجام نشد'));
+    } finally {
+      setLoading(false);
+    }
   }, [tr]);
+
+  useEffect(() => {
+    void loadInitialData();
+  }, [loadInitialData]);
 
   useEffect(() => {
     void loadLines(selectedPeriodId).catch(() => toast.error(tr('Could not load payroll lines', 'بارگذاری ردیف‌های حقوق انجام نشد')));
