@@ -40,3 +40,7 @@ The Windows installer uses `assets/icon-512.png` as its icon source. Keep this i
 After installing a published Windows release, publish one subsequent patch
 release and verify the installed app can detect it, download it, and restart
 into the newer version. Confirm the app data and database remain intact.
+
+### Bipelc Cafe logo assets
+
+The desktop sidebar displays `frontend/public/logo.svg`. The Windows installer and desktop tray use `assets/icon-512.png` and `assets/icon.png`; keep these raster icons in sync with the SVG mark when branding changes.
