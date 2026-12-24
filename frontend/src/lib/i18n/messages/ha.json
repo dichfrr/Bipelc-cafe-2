@@ -1849,7 +1849,6 @@
   },
   "settings": {
     "aboutDescription": "Bipelc Cafe tsarin POS ne na gidan abinci mai buɗaɗɗen tushe kuma kyauta har abada don gidajen kofi, gidajen abinci, wuraren gasa burodi, motocin abinci, ɗakunan girki na intanet, da mashaya. Ya haɗa da yin oda, tebura, menu, allon girki, buga rasiti, izinin ma'aikata, da adana bayanai a cikin na'ura. Sauke shi, gudanar da sabis, riƙe bayananka, kuma mallaki POS ɗinka.",
-    "aboutBipelc Cafe": "Game da Bipelc Cafe",
     "aboutGithub": "Ma'adanar GitHub",
     "aboutWebsite": "Shafin Yanar Gizo na Manhaja",
     "printerProfileCredit": "Bayanan firinta daga escpos-printer-db (CC BY 4.0)",
@@ -2805,7 +2804,8 @@
     "serviceModelQsr": "Sabis mai sauri",
     "serviceModelFinedine": "Cin abinci mai daraja",
     "serviceModelHybridHint": "Ana biyan odar kanta da ta ɗauka tukuna, odar tebur kuma bayan hidima. Ana buƙatar tebur ne kawai ga odar cin abinci a wurin.",
-    "serviceModelHybrid": "Sabis mai sauri + cin abinci mai daraja"
+    "serviceModelHybrid": "Sabis mai sauri + cin abinci mai daraja",
+    "aboutFloCafe": "Game da Bipelc Cafe"
   },
   "setup": {
     "alreadyCompleted": "An riga an kammala saitin farko a wannan manhajar da aka girka. Ana turawa zuwa shafin shiga…",
