@@ -30,3 +30,7 @@ Before treating a release as production-ready, verify that the Actions run
 succeeded, the release contains the installer, `latest.yml`, and the matching
 blockmap, and the installer can update an existing installation without
 removing its local database or backups.
+
+### Windows application icon
+
+The Windows installer uses `assets/icon-512.png` as its icon source. Keep this image at 256×256 pixels or larger; the legacy `assets/icon.ico` contains only a 64×64 image and must not be used for Windows packaging.
