@@ -352,6 +352,32 @@ async function run() {
       'Staff order posts a ledger debit, not a cash receipt',
     );
 
+
+    const appendToStaffOrder = await api(baseUrl, `/api/orders/${staffOrder.data.order.id}/items`, {
+      method: 'POST',
+      headers: authHeader,
+      body: { items: [{ product_id: 'staff-order-product', quantity: 1 }] },
+    });
+    assertEqualOrThrow(appendToStaffOrder.status, 409, 'Staff order cannot be appended to');
+    const discountStaffOrder = await api(baseUrl, `/api/orders/${staffOrder.data.order.id}/discount`, {
+      method: 'PATCH',
+      headers: authHeader,
+      body: { discount_type: 'amount', discount_value: 5, discount_reason: 'test' },
+    });
+    assertEqualOrThrow(discountStaffOrder.status, 409, 'Staff order cannot receive a second order-level discount');
+    const discountStaffItem = await api(baseUrl, `/api/orders/${staffOrder.data.order.id}/items/${staffOrder.data.order.items[0].id}/discount`, {
+      method: 'PATCH',
+      headers: authHeader,
+      body: { discount_type: 'amount', discount_value: 5 },
+    });
+    assertEqualOrThrow(discountStaffItem.status, 409, 'Staff order item discount cannot bypass pricing rules');
+    const priceStaffItem = await api(baseUrl, `/api/orders/${staffOrder.data.order.id}/items/${staffOrder.data.order.items[0].id}/price`, {
+      method: 'PATCH',
+      headers: authHeader,
+      body: { price: 40, reason: 'test price override' },
+    });
+    assertEqualOrThrow(priceStaffItem.status, 409, 'Manual price override cannot bypass staff pricing rules');
+
     const cancelledStaffItem = await api(
       baseUrl,
       `/api/orders/${staffOrder.data.order.id}/items/${staffOrder.data.order.items[0].id}/cancel`,
@@ -380,6 +406,12 @@ async function run() {
       5,
       'Cancelling a staff order restores inventory',
     );
+    const restoreStaffItem = await api(
+      baseUrl,
+      `/api/orders/${staffOrder.data.order.id}/items/${staffOrder.data.order.items[0].id}/restore`,
+      { method: 'PATCH', headers: authHeader },
+    );
+    assertEqualOrThrow(restoreStaffItem.status, 409, 'A cancelled staff-order item cannot be restored without reapplying staff limits');
 
     const missing = await api(baseUrl, '/api/employee-finance/not-found/finance', {
       method: 'GET',
