@@ -1849,7 +1849,6 @@
   },
   "settings": {
     "aboutDescription": "Ang Bipelc Cafe ay isang libre at open-source na POS para sa mga cafe, restaurant, bakery, at bar. Mayroon itong pag-order, lamesa, menu, kitchen display, pag-print ng resibo, at lokal na storage.",
-    "aboutBipelc Cafe": "Tungkol sa Bipelc Cafe",
     "aboutGithub": "GitHub Repository",
     "aboutWebsite": "Website ng App",
     "printerProfileCredit": "Mga profile ng printer mula sa escpos-printer-db (CC BY 4.0)",
@@ -2805,7 +2804,8 @@
     "serviceModelQsr": "Mabilis na serbisyo",
     "serviceModelFinedine": "Mataas na uri ng kainan",
     "serviceModelHybridHint": "Binabayaran muna ang counter at takeaway na order, pagkatapos ng serbisyo ang order sa mesa. Kailangan lang ng mesa sa dine-in na order.",
-    "serviceModelHybrid": "Mabilis na serbisyo + fine dining"
+    "serviceModelHybrid": "Mabilis na serbisyo + fine dining",
+    "aboutFloCafe": "Tungkol sa Bipelc Cafe"
   },
   "setup": {
     "alreadyCompleted": "Nakumpleto na ang setup sa installation na ito. Nireredirect sa pag-login…",
