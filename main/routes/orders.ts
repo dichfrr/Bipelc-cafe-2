@@ -1357,6 +1357,30 @@ interface OrderItemRow {
   updated_at: string;
 }
 
+function reverseStaffOrderLedger(
+  db: ReturnType<typeof getDatabase>,
+  orderId: string | number,
+  employeeId: string,
+  requestedAmount: number | null,
+  actorUserId: string,
+  idempotencyKey: string,
+  description: string,
+): void {
+  if (db.prepare('SELECT 1 FROM employee_ledger WHERE idempotency_key = ?').get(idempotencyKey)) {
+    return;
+  }
+  const original = db.prepare("SELECT currency, business_date FROM employee_ledger WHERE employee_id = ? AND source_type = 'order' AND source_id = ? AND entry_type = 'staff_order' ORDER BY created_at LIMIT 1")
+    .get(employeeId, String(orderId)) as { currency: string; business_date: string } | undefined;
+  if (!original) return;
+  const balance = Number((db.prepare("SELECT COALESCE(SUM(CASE WHEN direction = 'debit' THEN amount ELSE -amount END), 0) AS balance FROM employee_ledger WHERE employee_id = ? AND source_type = 'order' AND source_id = ?")
+    .get(employeeId, String(orderId)) as any).balance || 0);
+  const amount = Math.min(Math.max(0, balance), requestedAmount == null ? Math.max(0, balance) : Math.max(0, requestedAmount));
+  if (amount <= 0) return;
+  db.prepare("INSERT INTO employee_ledger (id, employee_id, entry_type, direction, amount, currency, business_date, source_type, source_id, idempotency_key, description, actor_user_id, created_at) VALUES (?, ?, 'order_reversal', 'credit', ?, ?, ?, 'order', ?, ?, ?, ?, ?)")
+    .run(randomUUID(), employeeId, amount, original.currency, original.business_date, String(orderId),
+      idempotencyKey, description, actorUserId, now());
+}
+
 function cancelOrderItemAndRestoreStock(
   db: ReturnType<typeof getDatabase>,
   currentItem: OrderItemRow,
@@ -4156,6 +4180,17 @@ router.patch(
             db.prepare(
               'UPDATE orders SET status = ?, cancelled_at = ?, cancellation_reason = ?, updated_at = ? WHERE id = ?',
             ).run(status, nowStr, reason, nowStr, req.params.id);
+            if (currentOrder.staff_employee_id) {
+              reverseStaffOrderLedger(
+                db,
+                req.params.id as string,
+                String(currentOrder.staff_employee_id),
+                null,
+                authUser.userId,
+                'staff-order-reversal:' + String(req.params.id) + ':cancel',
+                'Staff order cancelled',
+              );
+            }
             // Only free table if explicitly requested (default: true for backward compatibility)
             if (currentOrder.table_id && free_table !== false) {
               db.prepare("UPDATE tables SET status = 'available', updated_at = ? WHERE id = ?").run(
@@ -6671,6 +6706,18 @@ router.patch(
             roundOff,
             now(),
             orderId,
+          );
+        }
+
+        if (currentOrder.staff_employee_id) {
+          reverseStaffOrderLedger(
+            db,
+            orderId,
+            String(currentOrder.staff_employee_id),
+            orderCancelled ? null : Number(currentItem.total || 0),
+            actorId,
+            'staff-order-reversal:' + String(orderId) + ':' + String(itemId),
+            orderCancelled ? 'Staff order fully cancelled' : 'Staff order item cancelled',
           );
         }
 
