@@ -55,7 +55,12 @@ export default function EmployeesPage() {
     }
   }, [search, tr]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
 
   const activeCount = useMemo(() => employees.filter((item) => item.employment_status === 'active').length, [employees]);
 
