@@ -1849,7 +1849,6 @@
   },
   "settings": {
     "aboutDescription": "Bipelc Cafe 是一款永久免費的開源餐廳 POS，適用於咖啡館、餐廳、麵包店、餐車、雲廚房和酒吧。包含點單、桌台、菜單、廚房顯示、收據列印、員工權限和本機資料儲存。下載即用、持續維護、資料自持，真正擁有您的 POS。",
-    "aboutBipelc Cafe": "關於 Bipelc Cafe",
     "aboutGithub": "GitHub 倉庫",
     "aboutWebsite": "應用程式官網",
     "printerProfileCredit": "印表機設定資料來自 escpos-printer-db（CC BY 4.0）",
@@ -2805,7 +2804,8 @@
     "serviceModelQsr": "快速服務",
     "serviceModelFinedine": "精緻餐飲",
     "serviceModelHybridHint": "櫃檯與外帶訂單先付款，桌邊訂單於服務後付款。僅內用訂單需要指定桌位。",
-    "serviceModelHybrid": "快速服務＋精緻餐飲"
+    "serviceModelHybrid": "快速服務＋精緻餐飲",
+    "aboutFloCafe": "關於 Bipelc Cafe"
   },
   "setup": {
     "alreadyCompleted": "此安裝已完成設定。正在跳轉到登入…",
