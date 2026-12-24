@@ -3919,6 +3919,7 @@ export default function POSPage() {
           if (pendingOrder) {
             void handlePlaceOrder();
           } else if (
+            !staffOrderEmployeeId &&
             multiCounterEnabled &&
             activeCounter?.role === 'ordering' &&
             (cart.orderType === 'takeaway' || cart.orderType === 'dine_in')
@@ -3940,6 +3941,7 @@ export default function POSPage() {
           return;
         }
         if (
+          !staffOrderEmployeeId &&
           multiCounterEnabled &&
           activeCounter?.role === 'ordering' &&
           (cart.orderType === 'takeaway' || cart.orderType === 'dine_in')
