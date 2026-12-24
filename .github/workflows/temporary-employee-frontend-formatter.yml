@@ -33,6 +33,10 @@ jobs:
           node node_modules/oxfmt/bin/oxfmt --write -- tests/release-config.test.ts
           cd frontend
           node node_modules/oxfmt/bin/oxfmt --write -- "src/app/(dashboard)/employees/page.tsx" "src/app/(dashboard)/staff/page.tsx"
+      - name: Verify repository changed-file format gate
+        run: |
+          git fetch --no-tags --depth=200 origin main
+          node scripts/ci/check-changed-format.cjs --base origin/main
       - name: Commit formatting if needed
         run: |
           if git diff --quiet; then
