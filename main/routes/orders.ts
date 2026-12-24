@@ -3022,7 +3022,9 @@ router.post(
               ? { ...error.refusal }
               : undefined,
         ),
-        ...(error.code === 'MULTI_COUNTER_DISABLED' || error.code === 'SCHEDULED_ORDERS_DISABLED'
+        ...(error.code === 'MULTI_COUNTER_DISABLED' ||
+        error.code === 'SCHEDULED_ORDERS_DISABLED' ||
+        error.code === 'STAFF_ORDER_LIMIT_REACHED'
           ? { code: error.code }
           : {}),
       });
