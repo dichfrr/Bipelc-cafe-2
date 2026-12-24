@@ -553,35 +553,44 @@ export default function CartPanel({
           )}
 
         {!existingOrder && staffOrderEmployees.length > 0 && (
-          <label className="flex min-h-9 items-center gap-2 rounded-lg border border-border bg-background px-2.5">
-            <span className="shrink-0 text-xs font-medium text-muted-foreground">
-              {currentTenant?.language === 'fa' ? 'سفارش پرسنل' : 'Staff order'}
-            </span>
-            <select
-              aria-label={currentTenant?.language === 'fa' ? 'انتخاب کارمند' : 'Select employee'}
-              data-testid="pos-staff-order-employee"
-              className="min-w-0 flex-1 bg-transparent py-1 text-sm text-foreground outline-none"
-              value={staffOrderEmployeeId}
-              onChange={(event) => {
-                const employeeId = event.target.value;
-                onStaffOrderEmployeeChange?.(employeeId);
-                if (employeeId) {
-                  cart.setOrderType('takeaway');
-                  cart.setTableId(null);
-                  cart.setCustomerId(null);
-                  cart.setScheduledFor('');
-                  cart.clearPriceOverrides();
-                }
-              }}
-            >
-              <option value="">{currentTenant?.language === 'fa' ? 'سفارش عادی' : 'Regular order'}</option>
-              {staffOrderEmployees.map((employee) => (
-                <option key={employee.id} value={employee.id}>
-                  {employee.employee_number} — {employee.display_name || [employee.first_name, employee.last_name].filter(Boolean).join(' ')}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="space-y-1.5">
+            <label className="flex min-h-9 items-center gap-2 rounded-lg border border-border bg-background px-2.5">
+              <span className="shrink-0 text-xs font-medium text-muted-foreground">
+                {currentTenant?.language === 'fa' ? 'سفارش پرسنل' : 'Staff order'}
+              </span>
+              <select
+                aria-label={currentTenant?.language === 'fa' ? 'انتخاب کارمند' : 'Select employee'}
+                data-testid="pos-staff-order-employee"
+                className="min-w-0 flex-1 bg-transparent py-1 text-sm text-foreground outline-none"
+                value={staffOrderEmployeeId}
+                onChange={(event) => {
+                  const employeeId = event.target.value;
+                  onStaffOrderEmployeeChange?.(employeeId);
+                  if (employeeId) {
+                    cart.setOrderType('takeaway');
+                    cart.setTableId(null);
+                    cart.setCustomerId(null);
+                    cart.setScheduledFor('');
+                    cart.clearPriceOverrides();
+                  }
+                }}
+              >
+                <option value="">{currentTenant?.language === 'fa' ? 'سفارش عادی' : 'Regular order'}</option>
+                {staffOrderEmployees.map((employee) => (
+                  <option key={employee.id} value={employee.id}>
+                    {employee.employee_number} — {employee.display_name || [employee.first_name, employee.last_name].filter(Boolean).join(' ')}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {staffOrderEmployeeId && (
+              <p className="px-1 text-[11px] text-muted-foreground">
+                {currentTenant?.language === 'fa'
+                  ? 'قیمت پرسنلی و سقف مجاز هنگام ثبت سفارش از سرور محاسبه می‌شود؛ پیش‌نمایش سبد ممکن است قیمت عادی را نشان دهد.'
+                  : 'Staff prices and limits are checked at submission; this cart preview may still show regular menu prices.'}
+              </p>
+            )}
+          </div>
         )}
 
         <TooltipProvider delayDuration={150}>
