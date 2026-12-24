@@ -1,0 +1,45 @@
+name: Temporary Employee Frontend Formatter
+
+on:
+  push:
+    branches:
+      - feature/bipelc-employee-directory
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: feature/bipelc-employee-directory
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22.22.1'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm --prefix frontend ci
+      - name: Format frontend source files
+        run: |
+          cd frontend
+          npx oxfmt --write -- "src/app/(dashboard)/employees/page.tsx" "src/app/(dashboard)/staff/page.tsx"
+      - name: Commit formatting if needed
+        run: |
+          if git diff --quiet; then
+            echo "Files already formatted."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "frontend/src/app/(dashboard)/employees/page.tsx" "frontend/src/app/(dashboard)/staff/page.tsx"
+          git commit -m "style: format employee directory frontend"
+          git push origin HEAD:feature/bipelc-employee-directory
