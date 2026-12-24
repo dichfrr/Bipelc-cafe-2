@@ -110,33 +110,25 @@ router.put('/:employeeId/policy', WRITE, (req: Request, res: Response) => {
   } catch {
     return res.status(400).json({ error: 'Limits must be non-negative finite amounts' });
   }
+  const db = getDatabase();
+  const existing = db
+    .prepare('SELECT * FROM employee_staff_policies WHERE employee_id = ?')
+    .get(employeeId) as Record<string, unknown> | undefined;
   for (const [enabled, amount] of [
     ['outstanding_limit_enabled', 'outstanding_limit'],
     ['daily_limit_enabled', 'daily_limit'],
     ['monthly_limit_enabled', 'monthly_limit'],
   ]) {
-    const isEnabled =
-      body[enabled] === undefined
-        ? Boolean(
-            (
-              getDatabase()
-                .prepare(
-                  'SELECT ' +
-                    enabled +
-                    ' AS enabled FROM employee_staff_policies WHERE employee_id = ?',
-                )
-                .get(employeeId) as any
-            )?.enabled,
-          )
-        : body[enabled] === true;
-    if (isEnabled && amounts[amount] === null && body[amount] === undefined) {
+    const isEnabled = body[enabled] === undefined
+      ? Boolean(existing?.[enabled])
+      : body[enabled] === true;
+    const nextAmount = body[amount] === undefined
+      ? (existing?.[amount] ?? null)
+      : amounts[amount];
+    if (isEnabled && nextAmount === null) {
       return res.status(400).json({ error: amount + ' is required when its limit is enabled' });
     }
   }
-  const db = getDatabase();
-  const existing = db
-    .prepare('SELECT * FROM employee_staff_policies WHERE employee_id = ?')
-    .get(employeeId) as Record<string, unknown> | undefined;
   const next = {
     staff_orders_enabled: body.staff_orders_enabled ?? existing?.staff_orders_enabled ?? false,
     outstanding_limit_enabled:
