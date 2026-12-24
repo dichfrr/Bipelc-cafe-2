@@ -568,9 +568,9 @@ router.post(
           (
             db
               .prepare(
-                "SELECT COALESCE(SUM(CASE WHEN direction = 'debit' THEN amount ELSE -amount END), 0) AS balance FROM employee_ledger WHERE employee_id = ? AND currency = ?",
+                "SELECT COALESCE(SUM(CASE WHEN direction = 'debit' THEN amount ELSE -amount END), 0) AS balance FROM employee_ledger WHERE employee_id = ? AND currency = ? AND business_date <= ?",
               )
-              .get(line.employee_id, period.currency) as any
+              .get(line.employee_id, period.currency, period.ends_on) as any
           ).balance || 0,
         );
         const gross =
