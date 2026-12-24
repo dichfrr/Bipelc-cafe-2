@@ -380,10 +380,7 @@
     "test:product-variants-screen": "tsx --tsconfig tests/tsconfig.json -r ./tests/register-tsx.cjs tests/product-variants-screen.test.ts",
     "test:printer-text-size": "tsx --tsconfig tests/tsconfig.json -r ./tests/register-tsx.cjs tests/printer-text-size.test.ts && node tests/run-electron-node-test.cjs tests/migration-printer-text-size.test.ts"
   },
-  "author": {
-    "name": "Flo",
-    "email": "support@flo.local"
-  },
+  "author": "Bipelc Studio",
   "homepage": "https://flopos.com",
   "repository": {
     "type": "git",
@@ -689,7 +686,9 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "include": "build/installer.nsh"
-    }
+    },
+    "companyName": "Bipelc Studio",
+    "copyright": "Copyright © 2026 Bipelc Studio"
   },
   "allowScripts": {
     "electron-winstaller@5.4.0": true,
