@@ -1,7 +1,7 @@
 {
   "name": "flo-desktop",
   "version": "3.14.12",
-  "description": "Free, open-source, offline-first restaurant POS with KDS, SQLite, and thermal printer support.",
+  "description": "Bipelc Cafe — offline-first point of sale for cafes and restaurants, developed by Bipelc Studio.",
   "engines": {
     "node": ">=22.12.0"
   },
@@ -467,7 +467,7 @@
   },
   "build": {
     "appId": "com.flo.desktop",
-    "productName": "Flo Cafe",
+    "productName": "Bipelc Cafe",
     "icon": "assets/icon-512.png",
     "afterPack": "scripts/afterPack.js",
     "asar": true,
@@ -516,15 +516,15 @@
         }
       ],
       "icon": "assets/icon.ico",
-      "artifactName": "flocafe-${version}-win-${arch}.${ext}"
+      "artifactName": "bipelc-cafe-${version}-win-${arch}.${ext}"
     },
     "appx": {
       "applicationId": "FloCafe",
-      "backgroundColor": "#1e1e2e",
-      "publisherDisplayName": "Codify Apps Private Limited",
+      "backgroundColor": "#FFF1D6",
+      "publisherDisplayName": "Bipelc Studio",
       "identityName": "CodifyAppsPrivateLimited.FloCafe",
       "publisher": "CN=34AFD24D-EC88-44B8-B309-08BB8A6BB5F7",
-      "displayName": "Flo Cafe",
+      "displayName": "Bipelc Cafe",
       "languages": [
         "en-US"
       ]
@@ -554,7 +554,7 @@
       "hardenedRuntime": true,
       "gatekeeperAssess": false,
       "notarize": true,
-      "artifactName": "flocafe-${version}-mac-${arch}.${ext}",
+      "artifactName": "bipelc-cafe-${version}-mac-${arch}.${ext}",
       "extendInfo": {
         "NSLocalNetworkUsageDescription": "Flo Cafe connects to thermal printers, KDS displays, and the Waiter & Table Terminal on your local network.",
         "NSBonjourServices": [
@@ -597,8 +597,8 @@
       "identity": "Apple Development: Codify Apps Private Limited (BKDY677XJA)"
     },
     "linux": {
-      "synopsis": "Self-hosted Point of Sale for cafes and restaurants",
-      "description": "Flo is a free, open-source point-of-sale system for cafes, restaurants, and small kitchens. Local-first, offline-capable, no cloud lock-in, no per-seat fees.",
+      "synopsis": "Bipelc Cafe — point of sale for cafes and restaurants",
+      "description": "Bipelc Cafe is an offline-first point-of-sale system for cafes and restaurants, developed by Bipelc Studio.",
       "target": [
         {
           "target": "AppImage",
@@ -632,7 +632,7 @@
       "icon": "assets",
       "category": "Office",
       "executableName": "flocafe",
-      "artifactName": "flocafe-${version}-linux.${ext}",
+      "artifactName": "bipelc-cafe-${version}-linux.${ext}",
       "extraFiles": [
         {
           "from": "assets/com.flo.desktop.metainfo.xml",
@@ -645,7 +645,7 @@
       ],
       "desktop": {
         "entry": {
-          "Name": "Flo Cafe",
+          "Name": "Bipelc Cafe",
           "Comment": "Free, open-source POS for cafes and restaurants",
           "GenericName": "Point of Sale",
           "Keywords": "pos;point of sale;restaurant;cafe;billing;invoice;",
@@ -654,7 +654,7 @@
       }
     },
     "appImage": {
-      "artifactName": "flocafe-${version}-linux.appimage"
+      "artifactName": "bipelc-cafe-${version}-linux.appimage"
     },
     "snapcraft": {
       "base": "core24",
