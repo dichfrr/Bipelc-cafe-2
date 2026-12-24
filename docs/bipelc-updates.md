@@ -20,6 +20,10 @@ Development, unpacked, and store-managed builds use their respective managed
 update behavior. The application data directory and database identity must
 remain stable across branded releases so updates preserve existing cafe data.
 
+## Build configuration note
+
+The Windows installer uses the supported electron-builder configuration fields; company branding is supplied through package metadata and installer resources rather than an unsupported root-level `companyName` option.
+
 ## Release verification
 
 Before treating a release as production-ready, verify that the Actions run
