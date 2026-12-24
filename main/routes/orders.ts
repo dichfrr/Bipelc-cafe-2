@@ -1294,6 +1294,7 @@ function insertOrderItems(
 
 interface EditableOrderRow extends EngineChargeOrderRow {
   status: string;
+  staff_employee_id?: string | null;
   customer_id: string | null;
   online_platform: string | null;
   subtotal: number;
