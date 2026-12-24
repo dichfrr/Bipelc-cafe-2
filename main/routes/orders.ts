@@ -6574,9 +6574,6 @@ router.patch(
         if (!currentItem || !currentOrder) {
           throw Object.assign(new Error('Item or order not found'), { statusCode: 404 });
         }
-        if (currentOrder.staff_employee_id) {
-          throw Object.assign(new Error('A cancelled staff-order item cannot be restored; place a new staff order'), { statusCode: 409, code: 'STAFF_ORDER_IMMUTABLE' });
-        }
         const actor = db
           .prepare('SELECT id FROM users WHERE id = ? AND is_active = 1')
           .get(actorId) as { id: string } | undefined;
@@ -7496,6 +7493,9 @@ router.patch(
           .get(itemId, orderId) as any;
         if (!currentItem || !currentOrder) {
           throw Object.assign(new Error('Item or order not found'), { statusCode: 404 });
+        }
+        if (currentOrder.staff_employee_id) {
+          throw Object.assign(new Error('A cancelled staff-order item cannot be restored; place a new staff order'), { statusCode: 409, code: 'STAFF_ORDER_IMMUTABLE' });
         }
         const actor = db
           .prepare('SELECT id FROM users WHERE id = ? AND is_active = 1')
