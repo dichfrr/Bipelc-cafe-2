@@ -386,9 +386,6 @@
     "type": "git",
     "url": "https://github.com/dichfrr/Bipelc-cafe-2.git"
   },
-  "bugs": {
-    "url": "https://github.com/FreeOpenSourcePOS/FloCafe/issues"
-  },
   "license": "MIT",
   "overrides": {
     "app-builder-lib": {
