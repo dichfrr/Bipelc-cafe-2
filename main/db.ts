@@ -10394,6 +10394,18 @@ export const MIGRATIONS: { version: number; name: string; up: () => void }[] = [
     },
   },
   {
+    version: 126,
+    name: 'add_requires_kitchen',
+    up: () => {
+      if (!getColumns(db, 'products').includes('requires_kitchen')) {
+        db.exec('ALTER TABLE products ADD COLUMN requires_kitchen INTEGER NOT NULL DEFAULT 1');
+      }
+      if (!getColumns(db, 'order_items').includes('requires_kitchen')) {
+        db.exec('ALTER TABLE order_items ADD COLUMN requires_kitchen INTEGER NOT NULL DEFAULT 1');
+      }
+    },
+  },
+  {
     version: 127,
     name: 'add_employee_directory',
     up: () => {
@@ -10434,18 +10446,6 @@ export const MIGRATIONS: { version: number; name: string; up: () => void }[] = [
         CREATE INDEX IF NOT EXISTS idx_employee_audit_log_employee
           ON employee_audit_log(employee_id, created_at DESC);
       `);
-    },
-  },
-  {
-    version: 126,
-    name: 'add_requires_kitchen',
-    up: () => {
-      if (!getColumns(db, 'products').includes('requires_kitchen')) {
-        db.exec('ALTER TABLE products ADD COLUMN requires_kitchen INTEGER NOT NULL DEFAULT 1');
-      }
-      if (!getColumns(db, 'order_items').includes('requires_kitchen')) {
-        db.exec('ALTER TABLE order_items ADD COLUMN requires_kitchen INTEGER NOT NULL DEFAULT 1');
-      }
     },
   },
 ];
