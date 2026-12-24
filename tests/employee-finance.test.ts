@@ -115,8 +115,9 @@ async function run() {
     }
     assertOrThrow(immutableLedger, 'Ledger rejects mutation of posted entries');
 
-
-    db.prepare("INSERT INTO settings (key, value, updated_at) VALUES ('currency', 'USD', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at").run(now());
+    db.prepare(
+      "INSERT INTO settings (key, value, updated_at) VALUES ('currency', 'USD', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+    ).run(now());
     const contract = await api(baseUrl, `/api/employee-finance/${employeeId}/contracts`, {
       method: 'POST',
       headers: { ...authHeader, 'Content-Type': 'application/json' },
@@ -143,18 +144,22 @@ async function run() {
     assertEqualOrThrow(period.status, 201, 'Manager can create a payroll period');
     const periodId = period.data.period.id;
 
-    const line = await api(baseUrl, `/api/employee-finance/payroll/${periodId}/lines/${employeeId}`, {
-      method: 'PUT',
-      headers: { ...authHeader, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contract_id: contractId,
-        gross_salary: 100,
-        allowances: 10,
-        bonuses: 0,
-        overtime: 0,
-        other_deductions: 5,
-      }),
-    });
+    const line = await api(
+      baseUrl,
+      `/api/employee-finance/payroll/${periodId}/lines/${employeeId}`,
+      {
+        method: 'PUT',
+        headers: { ...authHeader, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contract_id: contractId,
+          gross_salary: 100,
+          allowances: 10,
+          bonuses: 0,
+          overtime: 0,
+          other_deductions: 5,
+        }),
+      },
+    );
     assertEqualOrThrow(line.status, 200, 'Payroll line can be prepared from an employee contract');
     const review = await api(baseUrl, `/api/employee-finance/payroll/${periodId}/review`, {
       method: 'POST',
@@ -166,7 +171,11 @@ async function run() {
       headers: authHeader,
     });
     assertEqualOrThrow(approval.status, 200, 'Privileged manager can approve payroll');
-    assertEqualOrThrow(approval.data.period.total_net, 92.5, 'Approved payroll deducts employee ledger balance from net pay');
+    assertEqualOrThrow(
+      approval.data.period.total_net,
+      92.5,
+      'Approved payroll deducts employee ledger balance from net pay',
+    );
     const paid = await api(baseUrl, `/api/employee-finance/payroll/${periodId}/pay`, {
       method: 'POST',
       headers: authHeader,
@@ -177,13 +186,21 @@ async function run() {
       method: 'GET',
       headers: authHeader,
     });
-    assertEqualOrThrow(settledLedger.data.summary.balance, 0, 'Payroll settlement posts a credit against staff-order debt');
+    assertEqualOrThrow(
+      settledLedger.data.summary.balance,
+      0,
+      'Payroll settlement posts a credit against staff-order debt',
+    );
 
-    const lockedLine = await api(baseUrl, `/api/employee-finance/payroll/${periodId}/lines/${employeeId}`, {
-      method: 'PUT',
-      headers: { ...authHeader, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ gross_salary: 1 }),
-    });
+    const lockedLine = await api(
+      baseUrl,
+      `/api/employee-finance/payroll/${periodId}/lines/${employeeId}`,
+      {
+        method: 'PUT',
+        headers: { ...authHeader, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ gross_salary: 1 }),
+      },
+    );
     assertEqualOrThrow(lockedLine.status, 409, 'Paid payroll lines cannot be changed');
 
     const missing = await api(baseUrl, '/api/employee-finance/not-found/finance', {

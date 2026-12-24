@@ -299,8 +299,6 @@ router.get('/:employeeId/ledger', FINANCE_READ, (req: Request, res: Response) =>
   res.json({ entries: rows, summary, currency: getSettingValue('currency') || '' });
 });
 
-
-
 function payrollNumber(value: unknown): number | null {
   const number = Number(value ?? 0);
   return Number.isFinite(number) && number >= 0 && number <= 1_000_000_000 ? number : null;
@@ -322,7 +320,9 @@ router.get('/:employeeId/contracts', FINANCE_READ, (req: Request, res: Response)
   const employeeId = String(req.params.employeeId);
   if (!employeeExists(employeeId)) return res.status(404).json({ error: 'Employee not found' });
   const contracts = getDatabase()
-    .prepare('SELECT * FROM employee_contracts WHERE employee_id = ? ORDER BY starts_on DESC, created_at DESC')
+    .prepare(
+      'SELECT * FROM employee_contracts WHERE employee_id = ? ORDER BY starts_on DESC, created_at DESC',
+    )
     .all(employeeId);
   res.json({ contracts });
 });
@@ -331,12 +331,16 @@ router.post('/:employeeId/contracts', WRITE, (req: Request, res: Response) => {
   const employeeId = String(req.params.employeeId);
   if (!employeeExists(employeeId)) return res.status(404).json({ error: 'Employee not found' });
   const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
-  if (!['monthly', 'hourly', 'daily'].includes(body.salary_basis) ||
-      !['weekly', 'biweekly', 'monthly'].includes(body.pay_frequency) ||
-      !payrollDate(body.starts_on) ||
-      (body.ends_on != null && body.ends_on !== '' && !payrollDate(body.ends_on)) ||
-      (body.ends_on && body.ends_on < body.starts_on)) {
-    return res.status(400).json({ error: 'Valid salary basis, pay frequency and contract dates are required' });
+  if (
+    !['monthly', 'hourly', 'daily'].includes(body.salary_basis) ||
+    !['weekly', 'biweekly', 'monthly'].includes(body.pay_frequency) ||
+    !payrollDate(body.starts_on) ||
+    (body.ends_on != null && body.ends_on !== '' && !payrollDate(body.ends_on)) ||
+    (body.ends_on && body.ends_on < body.starts_on)
+  ) {
+    return res
+      .status(400)
+      .json({ error: 'Valid salary basis, pay frequency and contract dates are required' });
   }
   const baseSalary = payrollNumber(body.base_salary);
   if (baseSalary === null) return res.status(400).json({ error: 'Invalid base salary' });
@@ -347,7 +351,13 @@ router.post('/:employeeId/contracts', WRITE, (req: Request, res: Response) => {
   const allowances: Array<{ name: string; amount: number }> = [];
   for (const entry of rawAllowances) {
     const amount = payrollNumber(entry?.amount);
-    if (!entry || typeof entry.name !== 'string' || !entry.name.trim() || entry.name.length > 100 || amount === null) {
+    if (
+      !entry ||
+      typeof entry.name !== 'string' ||
+      !entry.name.trim() ||
+      entry.name.length > 100 ||
+      amount === null
+    ) {
       return res.status(400).json({ error: 'Each allowance needs a name and a valid amount' });
     }
     allowances.push({ name: entry.name.trim(), amount });
@@ -356,40 +366,86 @@ router.post('/:employeeId/contracts', WRITE, (req: Request, res: Response) => {
   const id = randomUUID();
   const timestamp = now();
   db.transaction(() => {
-    db.prepare("INSERT INTO employee_contracts (id, employee_id, contract_number, status, salary_basis, base_salary, pay_frequency, starts_on, ends_on, allowances_json, terms, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-      .run(id, employeeId,
-        typeof body.contract_number === 'string' ? body.contract_number.trim().slice(0, 100) || null : null,
-        body.status === 'draft' ? 'draft' : 'active', body.salary_basis, baseSalary,
-        body.pay_frequency, body.starts_on, body.ends_on || null, JSON.stringify(allowances),
-        typeof body.terms === 'string' ? body.terms.slice(0, 10000) : null,
-        actorId(req), timestamp, timestamp);
-    writeEmployeeFinanceAudit(employeeId, actorId(req), 'employee_contract_version_created', null,
-      db.prepare('SELECT * FROM employee_contracts WHERE id = ?').get(id));
+    db.prepare(
+      'INSERT INTO employee_contracts (id, employee_id, contract_number, status, salary_basis, base_salary, pay_frequency, starts_on, ends_on, allowances_json, terms, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    ).run(
+      id,
+      employeeId,
+      typeof body.contract_number === 'string'
+        ? body.contract_number.trim().slice(0, 100) || null
+        : null,
+      body.status === 'draft' ? 'draft' : 'active',
+      body.salary_basis,
+      baseSalary,
+      body.pay_frequency,
+      body.starts_on,
+      body.ends_on || null,
+      JSON.stringify(allowances),
+      typeof body.terms === 'string' ? body.terms.slice(0, 10000) : null,
+      actorId(req),
+      timestamp,
+      timestamp,
+    );
+    writeEmployeeFinanceAudit(
+      employeeId,
+      actorId(req),
+      'employee_contract_version_created',
+      null,
+      db.prepare('SELECT * FROM employee_contracts WHERE id = ?').get(id),
+    );
   })();
-  res.status(201).json({ contract: db.prepare('SELECT * FROM employee_contracts WHERE id = ?').get(id) });
+  res
+    .status(201)
+    .json({ contract: db.prepare('SELECT * FROM employee_contracts WHERE id = ?').get(id) });
 });
 
 router.get('/payroll', FINANCE_READ, (_req: Request, res: Response) => {
-  const periods = getDatabase().prepare("SELECT p.*, (SELECT COUNT(*) FROM payroll_lines l WHERE l.payroll_period_id = p.id) AS employee_count FROM payroll_periods p ORDER BY p.starts_on DESC, p.created_at DESC").all();
+  const periods = getDatabase()
+    .prepare(
+      'SELECT p.*, (SELECT COUNT(*) FROM payroll_lines l WHERE l.payroll_period_id = p.id) AS employee_count FROM payroll_periods p ORDER BY p.starts_on DESC, p.created_at DESC',
+    )
+    .all();
   res.json({ periods });
 });
 
 router.post('/payroll', WRITE, (req: Request, res: Response) => {
   const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
-  if (typeof body.period_name !== 'string' || !body.period_name.trim() || body.period_name.length > 100 ||
-      !payrollDate(body.starts_on) || !payrollDate(body.ends_on) || body.ends_on < body.starts_on) {
+  if (
+    typeof body.period_name !== 'string' ||
+    !body.period_name.trim() ||
+    body.period_name.length > 100 ||
+    !payrollDate(body.starts_on) ||
+    !payrollDate(body.ends_on) ||
+    body.ends_on < body.starts_on
+  ) {
     return res.status(400).json({ error: 'A period name and valid start/end dates are required' });
   }
   const db = getDatabase();
-  const overlap = db.prepare("SELECT id FROM payroll_periods WHERE status != 'voided' AND starts_on <= ? AND ends_on >= ? LIMIT 1")
+  const overlap = db
+    .prepare(
+      "SELECT id FROM payroll_periods WHERE status != 'voided' AND starts_on <= ? AND ends_on >= ? LIMIT 1",
+    )
     .get(body.ends_on, body.starts_on);
   if (overlap) return res.status(409).json({ error: 'Payroll period overlaps an existing period' });
   const currency = String(getSettingValue('currency') || '').toUpperCase();
-  if (!currency) return res.status(409).json({ error: 'Configure the business currency before creating payroll' });
+  if (!currency)
+    return res
+      .status(409)
+      .json({ error: 'Configure the business currency before creating payroll' });
   const id = randomUUID();
   const timestamp = now();
-  db.prepare("INSERT INTO payroll_periods (id, period_name, starts_on, ends_on, status, currency, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, 'draft', ?, ?, ?, ?)")
-    .run(id, body.period_name.trim(), body.starts_on, body.ends_on, currency, actorId(req), timestamp, timestamp);
+  db.prepare(
+    "INSERT INTO payroll_periods (id, period_name, starts_on, ends_on, status, currency, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, 'draft', ?, ?, ?, ?)",
+  ).run(
+    id,
+    body.period_name.trim(),
+    body.starts_on,
+    body.ends_on,
+    currency,
+    actorId(req),
+    timestamp,
+    timestamp,
+  );
   res.status(201).json({ period: findPayrollPeriod(id) });
 });
 
@@ -397,7 +453,10 @@ router.get('/payroll/:periodId', FINANCE_READ, (req: Request, res: Response) => 
   const db = getDatabase();
   const period = findPayrollPeriod(String(req.params.periodId));
   if (!period) return res.status(404).json({ error: 'Payroll period not found' });
-  const lines = db.prepare('SELECT l.*, e.employee_number, e.first_name, e.last_name, e.display_name FROM payroll_lines l JOIN employees e ON e.id = l.employee_id WHERE l.payroll_period_id = ? ORDER BY e.last_name COLLATE NOCASE, e.first_name COLLATE NOCASE')
+  const lines = db
+    .prepare(
+      'SELECT l.*, e.employee_number, e.first_name, e.last_name, e.display_name FROM payroll_lines l JOIN employees e ON e.id = l.employee_id WHERE l.payroll_period_id = ? ORDER BY e.last_name COLLATE NOCASE, e.first_name COLLATE NOCASE',
+    )
     .all(period.id);
   res.json({ period, lines });
 });
@@ -408,7 +467,8 @@ router.put('/payroll/:periodId/lines/:employeeId', WRITE, (req: Request, res: Re
   const employeeId = String(req.params.employeeId);
   const period = findPayrollPeriod(periodId);
   if (!period) return res.status(404).json({ error: 'Payroll period not found' });
-  if (!['draft', 'review'].includes(period.status)) return res.status(409).json({ error: 'Payroll lines are locked' });
+  if (!['draft', 'review'].includes(period.status))
+    return res.status(409).json({ error: 'Payroll lines are locked' });
   if (!employeeExists(employeeId)) return res.status(404).json({ error: 'Employee not found' });
   const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
   const amounts: Record<string, number> = {};
@@ -417,17 +477,43 @@ router.put('/payroll/:periodId/lines/:employeeId', WRITE, (req: Request, res: Re
     if (value === null) return res.status(400).json({ error: 'Invalid amount: ' + field });
     amounts[field] = value;
   }
-  const contractId = typeof body.contract_id === 'string' && body.contract_id ? body.contract_id : null;
-  if (contractId && !db.prepare('SELECT 1 FROM employee_contracts WHERE id = ? AND employee_id = ?').get(contractId, employeeId)) {
+  const contractId =
+    typeof body.contract_id === 'string' && body.contract_id ? body.contract_id : null;
+  if (
+    contractId &&
+    !db
+      .prepare('SELECT 1 FROM employee_contracts WHERE id = ? AND employee_id = ?')
+      .get(contractId, employeeId)
+  ) {
     return res.status(400).json({ error: 'Contract does not belong to this employee' });
   }
   const timestamp = now();
   const id = randomUUID();
   const gross = amounts.gross_salary + amounts.allowances + amounts.bonuses + amounts.overtime;
   const net = Math.max(0, gross - amounts.other_deductions);
-  db.prepare("INSERT INTO payroll_lines (id, payroll_period_id, employee_id, contract_id, gross_salary, allowances, bonuses, overtime, other_deductions, staff_orders_deduction, net_pay, currency, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?) ON CONFLICT(payroll_period_id, employee_id) DO UPDATE SET contract_id = excluded.contract_id, gross_salary = excluded.gross_salary, allowances = excluded.allowances, bonuses = excluded.bonuses, overtime = excluded.overtime, other_deductions = excluded.other_deductions, staff_orders_deduction = 0, net_pay = excluded.net_pay, notes = excluded.notes, updated_at = excluded.updated_at")
-    .run(id, periodId, employeeId, contractId, amounts.gross_salary, amounts.allowances, amounts.bonuses, amounts.overtime, amounts.other_deductions, net, period.currency, typeof body.notes === 'string' ? body.notes.slice(0, 2000) : null, timestamp, timestamp);
-  res.json({ line: db.prepare('SELECT * FROM payroll_lines WHERE payroll_period_id = ? AND employee_id = ?').get(periodId, employeeId) });
+  db.prepare(
+    'INSERT INTO payroll_lines (id, payroll_period_id, employee_id, contract_id, gross_salary, allowances, bonuses, overtime, other_deductions, staff_orders_deduction, net_pay, currency, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?) ON CONFLICT(payroll_period_id, employee_id) DO UPDATE SET contract_id = excluded.contract_id, gross_salary = excluded.gross_salary, allowances = excluded.allowances, bonuses = excluded.bonuses, overtime = excluded.overtime, other_deductions = excluded.other_deductions, staff_orders_deduction = 0, net_pay = excluded.net_pay, notes = excluded.notes, updated_at = excluded.updated_at',
+  ).run(
+    id,
+    periodId,
+    employeeId,
+    contractId,
+    amounts.gross_salary,
+    amounts.allowances,
+    amounts.bonuses,
+    amounts.overtime,
+    amounts.other_deductions,
+    net,
+    period.currency,
+    typeof body.notes === 'string' ? body.notes.slice(0, 2000) : null,
+    timestamp,
+    timestamp,
+  );
+  res.json({
+    line: db
+      .prepare('SELECT * FROM payroll_lines WHERE payroll_period_id = ? AND employee_id = ?')
+      .get(periodId, employeeId),
+  });
 });
 
 router.post('/payroll/:periodId/review', WRITE, (req: Request, res: Response) => {
@@ -435,61 +521,129 @@ router.post('/payroll/:periodId/review', WRITE, (req: Request, res: Response) =>
   const periodId = String(req.params.periodId);
   const period = findPayrollPeriod(periodId);
   if (!period) return res.status(404).json({ error: 'Payroll period not found' });
-  if (period.status !== 'draft') return res.status(409).json({ error: 'Only draft payroll can enter review' });
-  const count = Number((db.prepare('SELECT COUNT(*) AS count FROM payroll_lines WHERE payroll_period_id = ?').get(periodId) as any).count);
+  if (period.status !== 'draft')
+    return res.status(409).json({ error: 'Only draft payroll can enter review' });
+  const count = Number(
+    (
+      db
+        .prepare('SELECT COUNT(*) AS count FROM payroll_lines WHERE payroll_period_id = ?')
+        .get(periodId) as any
+    ).count,
+  );
   if (!count) return res.status(409).json({ error: 'Add at least one employee before review' });
-  db.prepare("UPDATE payroll_periods SET status = 'review', updated_at = ? WHERE id = ?").run(now(), periodId);
+  db.prepare("UPDATE payroll_periods SET status = 'review', updated_at = ? WHERE id = ?").run(
+    now(),
+    periodId,
+  );
   res.json({ period: findPayrollPeriod(periodId) });
 });
 
-router.post('/payroll/:periodId/approve', requirePermission('staff.privileged.manage'), (req: Request, res: Response) => {
-  const db = getDatabase();
-  const periodId = String(req.params.periodId);
-  const period = findPayrollPeriod(periodId);
-  if (!period) return res.status(404).json({ error: 'Payroll period not found' });
-  if (period.status !== 'review') return res.status(409).json({ error: 'Only payroll in review can be approved' });
-  const lines = db.prepare('SELECT * FROM payroll_lines WHERE payroll_period_id = ?').all(periodId) as Array<Record<string, any>>;
-  if (!lines.length) return res.status(409).json({ error: 'Payroll has no employee lines' });
-  const factor = 10 ** getCurrencyFractionDigits(period.currency);
-  const timestamp = now();
-  db.transaction(() => {
-    let grossTotal = 0;
-    let deductionsTotal = 0;
-    let netTotal = 0;
-    for (const line of lines) {
-      const balance = Number((db.prepare("SELECT COALESCE(SUM(CASE WHEN direction = 'debit' THEN amount ELSE -amount END), 0) AS balance FROM employee_ledger WHERE employee_id = ? AND currency = ?").get(line.employee_id, period.currency) as any).balance || 0);
-      const gross = Number(line.gross_salary) + Number(line.allowances) + Number(line.bonuses) + Number(line.overtime);
-      const staffDeduction = Math.round(Math.min(Math.max(0, balance), Math.max(0, gross - Number(line.other_deductions))) * factor) / factor;
-      const netPay = Math.max(0, Math.round((gross - Number(line.other_deductions) - staffDeduction) * factor) / factor);
-      db.prepare('UPDATE payroll_lines SET staff_orders_deduction = ?, net_pay = ?, updated_at = ? WHERE id = ?').run(staffDeduction, netPay, timestamp, line.id);
-      grossTotal += gross;
-      deductionsTotal += Number(line.other_deductions) + staffDeduction;
-      netTotal += netPay;
-    }
-    db.prepare("UPDATE payroll_periods SET status = 'approved', total_gross = ?, total_deductions = ?, total_net = ?, approved_by = ?, approved_at = ?, updated_at = ? WHERE id = ?")
-      .run(Math.round(grossTotal * factor) / factor, Math.round(deductionsTotal * factor) / factor, Math.round(netTotal * factor) / factor, actorId(req), timestamp, timestamp, periodId);
-  })();
-  res.json({ period: findPayrollPeriod(periodId) });
-});
+router.post(
+  '/payroll/:periodId/approve',
+  requirePermission('staff.privileged.manage'),
+  (req: Request, res: Response) => {
+    const db = getDatabase();
+    const periodId = String(req.params.periodId);
+    const period = findPayrollPeriod(periodId);
+    if (!period) return res.status(404).json({ error: 'Payroll period not found' });
+    if (period.status !== 'review')
+      return res.status(409).json({ error: 'Only payroll in review can be approved' });
+    const lines = db
+      .prepare('SELECT * FROM payroll_lines WHERE payroll_period_id = ?')
+      .all(periodId) as Array<Record<string, any>>;
+    if (!lines.length) return res.status(409).json({ error: 'Payroll has no employee lines' });
+    const factor = 10 ** getCurrencyFractionDigits(period.currency);
+    const timestamp = now();
+    db.transaction(() => {
+      let grossTotal = 0;
+      let deductionsTotal = 0;
+      let netTotal = 0;
+      for (const line of lines) {
+        const balance = Number(
+          (
+            db
+              .prepare(
+                "SELECT COALESCE(SUM(CASE WHEN direction = 'debit' THEN amount ELSE -amount END), 0) AS balance FROM employee_ledger WHERE employee_id = ? AND currency = ?",
+              )
+              .get(line.employee_id, period.currency) as any
+          ).balance || 0,
+        );
+        const gross =
+          Number(line.gross_salary) +
+          Number(line.allowances) +
+          Number(line.bonuses) +
+          Number(line.overtime);
+        const staffDeduction =
+          Math.round(
+            Math.min(Math.max(0, balance), Math.max(0, gross - Number(line.other_deductions))) *
+              factor,
+          ) / factor;
+        const netPay = Math.max(
+          0,
+          Math.round((gross - Number(line.other_deductions) - staffDeduction) * factor) / factor,
+        );
+        db.prepare(
+          'UPDATE payroll_lines SET staff_orders_deduction = ?, net_pay = ?, updated_at = ? WHERE id = ?',
+        ).run(staffDeduction, netPay, timestamp, line.id);
+        grossTotal += gross;
+        deductionsTotal += Number(line.other_deductions) + staffDeduction;
+        netTotal += netPay;
+      }
+      db.prepare(
+        "UPDATE payroll_periods SET status = 'approved', total_gross = ?, total_deductions = ?, total_net = ?, approved_by = ?, approved_at = ?, updated_at = ? WHERE id = ?",
+      ).run(
+        Math.round(grossTotal * factor) / factor,
+        Math.round(deductionsTotal * factor) / factor,
+        Math.round(netTotal * factor) / factor,
+        actorId(req),
+        timestamp,
+        timestamp,
+        periodId,
+      );
+    })();
+    res.json({ period: findPayrollPeriod(periodId) });
+  },
+);
 
-router.post('/payroll/:periodId/pay', requirePermission('staff.privileged.manage'), (req: Request, res: Response) => {
-  const db = getDatabase();
-  const periodId = String(req.params.periodId);
-  const period = findPayrollPeriod(periodId);
-  if (!period) return res.status(404).json({ error: 'Payroll period not found' });
-  if (period.status !== 'approved') return res.status(409).json({ error: 'Only approved payroll can be marked paid' });
-  const timestamp = now();
-  db.transaction(() => {
-    const lines = db.prepare('SELECT * FROM payroll_lines WHERE payroll_period_id = ?').all(periodId) as Array<Record<string, any>>;
-    for (const line of lines) {
-      const amount = Number(line.staff_orders_deduction || 0);
-      if (amount <= 0) continue;
-      db.prepare("INSERT INTO employee_ledger (id, employee_id, entry_type, direction, amount, currency, business_date, source_type, source_id, idempotency_key, description, actor_user_id, created_at) VALUES (?, ?, 'payroll_settlement', 'credit', ?, ?, ?, 'payroll', ?, ?, ?, ?, ?)")
-        .run(randomUUID(), line.employee_id, amount, period.currency, period.ends_on, periodId, 'payroll:' + periodId + ':' + line.employee_id, 'Staff-order balance settled through payroll ' + period.period_name, actorId(req), timestamp);
-    }
-    db.prepare("UPDATE payroll_periods SET status = 'paid', paid_by = ?, paid_at = ?, updated_at = ? WHERE id = ?").run(actorId(req), timestamp, timestamp, periodId);
-  })();
-  res.json({ period: findPayrollPeriod(periodId) });
-});
+router.post(
+  '/payroll/:periodId/pay',
+  requirePermission('staff.privileged.manage'),
+  (req: Request, res: Response) => {
+    const db = getDatabase();
+    const periodId = String(req.params.periodId);
+    const period = findPayrollPeriod(periodId);
+    if (!period) return res.status(404).json({ error: 'Payroll period not found' });
+    if (period.status !== 'approved')
+      return res.status(409).json({ error: 'Only approved payroll can be marked paid' });
+    const timestamp = now();
+    db.transaction(() => {
+      const lines = db
+        .prepare('SELECT * FROM payroll_lines WHERE payroll_period_id = ?')
+        .all(periodId) as Array<Record<string, any>>;
+      for (const line of lines) {
+        const amount = Number(line.staff_orders_deduction || 0);
+        if (amount <= 0) continue;
+        db.prepare(
+          "INSERT INTO employee_ledger (id, employee_id, entry_type, direction, amount, currency, business_date, source_type, source_id, idempotency_key, description, actor_user_id, created_at) VALUES (?, ?, 'payroll_settlement', 'credit', ?, ?, ?, 'payroll', ?, ?, ?, ?, ?)",
+        ).run(
+          randomUUID(),
+          line.employee_id,
+          amount,
+          period.currency,
+          period.ends_on,
+          periodId,
+          'payroll:' + periodId + ':' + line.employee_id,
+          'Staff-order balance settled through payroll ' + period.period_name,
+          actorId(req),
+          timestamp,
+        );
+      }
+      db.prepare(
+        "UPDATE payroll_periods SET status = 'paid', paid_by = ?, paid_at = ?, updated_at = ? WHERE id = ?",
+      ).run(actorId(req), timestamp, timestamp, periodId);
+    })();
+    res.json({ period: findPayrollPeriod(periodId) });
+  },
+);
 
 export const employeeFinanceRoutes = router;
