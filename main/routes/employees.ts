@@ -68,6 +68,12 @@ function parseInput(body: EmployeeInput, creating: boolean) {
   if (creating && (!values.first_name || !values.last_name)) {
     return { error: 'First name and last name are required' as const };
   }
+  if (!creating && 'employee_number' in body && !values.employee_number) {
+    return { error: 'Employee number cannot be empty' as const };
+  }
+  if (!creating && 'employment_status' in body && !values.employment_status) {
+    return { error: 'Employment status is required' as const };
+  }
   if (values.employment_status && !STATUSES.includes(values.employment_status as EmployeeStatus)) {
     return { error: 'Invalid employment status' as const };
   }
