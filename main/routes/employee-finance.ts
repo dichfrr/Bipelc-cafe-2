@@ -16,6 +16,25 @@ function employeeExists(id: string): boolean {
   return Boolean(getDatabase().prepare('SELECT 1 FROM employees WHERE id = ? AND archived_at IS NULL').get(id));
 }
 
+function writeEmployeeFinanceAudit(
+  employeeId: string,
+  actor: string,
+  action: string,
+  before: unknown,
+  after: unknown,
+): void {
+  getDatabase().prepare(`
+    INSERT INTO employee_audit_log
+      (id, employee_id, actor_user_id, action, before_json, after_json, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    randomUUID(), employeeId, actor, action,
+    before == null ? null : JSON.stringify(before),
+    after == null ? null : JSON.stringify(after),
+    now(),
+  );
+}
+
 function positiveOrNull(value: unknown): number | null {
   if (value === null || value === '' || value === undefined) return null;
   const number = Number(value);
@@ -90,7 +109,9 @@ router.put('/:employeeId/policy', WRITE, (req: Request, res: Response) => {
     allow_manager_override: body.allow_manager_override ?? existing?.allow_manager_override ?? false,
   };
   const timestamp = now();
-  db.prepare(`
+  const before = existing || null;
+  db.transaction(() => {
+    db.prepare(`
     INSERT INTO employee_staff_policies (
       employee_id, staff_orders_enabled, outstanding_limit_enabled, outstanding_limit,
       daily_limit_enabled, daily_limit, monthly_limit_enabled, monthly_limit,
@@ -111,6 +132,9 @@ router.put('/:employeeId/policy', WRITE, (req: Request, res: Response) => {
     next.outstanding_limit, Number(next.daily_limit_enabled), next.daily_limit,
     Number(next.monthly_limit_enabled), next.monthly_limit, Number(next.allow_manager_override),
     actorId(req), timestamp);
+    const after = db.prepare('SELECT * FROM employee_staff_policies WHERE employee_id = ?').get(employeeId);
+    writeEmployeeFinanceAudit(employeeId, actorId(req), 'staff_policy_updated', before, after);
+  })();
   res.json({ policy: db.prepare('SELECT * FROM employee_staff_policies WHERE employee_id = ?').get(employeeId) });
 });
 
@@ -152,9 +176,19 @@ router.post('/:employeeId/pricing', WRITE, (req: Request, res: Response) => {
 });
 
 router.delete('/:employeeId/pricing/:pricingId', WRITE, (req: Request, res: Response) => {
-  const result = getDatabase().prepare('DELETE FROM employee_item_pricing WHERE id = ? AND employee_id = ?')
-    .run(String(req.params.pricingId), String(req.params.employeeId));
-  if (result.changes === 0) return res.status(404).json({ error: 'Pricing rule not found' });
+  const db = getDatabase();
+  const employeeId = String(req.params.employeeId);
+  const pricingId = String(req.params.pricingId);
+  const before = db.prepare('SELECT * FROM employee_item_pricing WHERE id = ? AND employee_id = ?')
+    .get(pricingId, employeeId) as Record<string, unknown> | undefined;
+  if (!before) return res.status(404).json({ error: 'Pricing rule not found' });
+  const timestamp = now();
+  db.transaction(() => {
+    db.prepare('UPDATE employee_item_pricing SET ends_at = ?, updated_at = ? WHERE id = ? AND employee_id = ?')
+      .run(timestamp, timestamp, pricingId, employeeId);
+    const after = db.prepare('SELECT * FROM employee_item_pricing WHERE id = ?').get(pricingId);
+    writeEmployeeFinanceAudit(employeeId, actorId(req), 'staff_pricing_ended', before, after);
+  })();
   res.status(204).end();
 });
 
