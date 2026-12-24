@@ -108,6 +108,7 @@ import {
 } from '../services/scheduled-orders';
 import { ROLE_ACCESS, hasRole } from '../../shared/role-permissions';
 import { isTerminalItemStatus } from '../../shared/order-item-status';
+import { businessDateForInstant } from '../../shared/business-date';
 import { parseCategoryIds } from './auth';
 import { getCurrencyFractionDigits, getCurrencyMinorUnitFactor } from '../countries';
 import {
@@ -1929,6 +1930,7 @@ router.post(
       const {
         table_id,
         customer_id,
+        staff_employee_id,
         type,
         guest_count,
         special_instructions,
@@ -1983,6 +1985,14 @@ router.post(
           );
       }
 
+      const staffEmployeeId = typeof staff_employee_id === 'string' ? staff_employee_id.trim() : '';
+      if (staff_employee_id !== undefined && staff_employee_id !== null && (!staffEmployeeId || staffEmployeeId.length > 128)) {
+        return res.status(400).json({ error: 'Invalid staff employee selection' });
+      }
+      if (staffEmployeeId && (type !== 'takeaway' || table_id || customer_id)) {
+        return res.status(400).json({ error: 'Staff orders must be takeaway orders without a table or customer' });
+      }
+
       if (
         dispatch_policy !== undefined &&
         dispatch_policy !== null &&
@@ -1999,6 +2009,9 @@ router.post(
           );
       }
       const isOnPayment = dispatch_policy === 'on_payment';
+      if (staffEmployeeId && isOnPayment) {
+        return res.status(400).json({ error: 'Staff orders cannot be sent to a payment counter' });
+      }
       if (isOnPayment && type === 'delivery') {
         return res
           .status(400)
@@ -2202,6 +2215,9 @@ router.post(
         });
       }
       const isScheduledCreation = Boolean(scheduledOrderMeta);
+      if (staffEmployeeId && isScheduledCreation) {
+        return res.status(400).json({ error: 'Staff orders cannot be scheduled' });
+      }
       const shouldDeferRelease = isScheduledCreation || isOnPayment;
 
       // Free text that ends up printed on a courier slip, so it is capped and
