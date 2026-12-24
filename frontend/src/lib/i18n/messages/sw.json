@@ -3457,7 +3457,9 @@
     "downloadFailedToStart": "Imeshindikana kuanzisha upakuaji. Jaribu tena.",
     "autoCheckTitle": "Angalia masasisho kiotomatiki",
     "autoCheckDescription": "Ikiwa imewashwa, Flo Cafe huangalia matoleo mapya inapoanza na kuuliza kabla ya kupakua. Ikiwa imezimwa, tumia Angalia Masasisho ili kutafuta kwa mkono.",
-    "autoCheckToggleFailed": "Imeshindikana kubadilisha mpangilio wa kusasisha kiotomatiki."
+    "autoCheckToggleFailed": "Imeshindikana kubadilisha mpangilio wa kusasisha kiotomatiki.",
+    "checkNow": "Angalia masasisho",
+    "checking": "Inakagua…"
   },
   "qrMenu": {
     "classicBistro": "Bistro ya Kawaida",
