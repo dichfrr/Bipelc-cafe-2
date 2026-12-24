@@ -1,0 +1,120 @@
+name: Bipelc Cafe Auto Update
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - package.json
+      - package-lock.json
+      - .github/workflows/bipelc-auto-update.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bipelc-cafe-auto-update
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    name: Build and publish Windows in-app update
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.22.1'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Increment patch version
+        id: version
+        run: |
+          npm version patch --no-git-tag-version --ignore-scripts
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+        shell: bash
+
+      - name: Build frontend and Electron main process
+        run: |
+          npm run build:frontend
+          npm run build
+        shell: bash
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+
+      - name: Package Windows NSIS installer and updater manifest
+        run: npx electron-builder --win nsis --x64 --publish never -c.publish.channel=latest
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Verify update artifacts
+        id: assets
+        run: |
+          set -euo pipefail
+          INSTALLER=$(find release -maxdepth 1 -type f -name '*.exe' ! -name '*.blockmap' | head -n 1)
+          BLOCKMAP=$(find release -maxdepth 1 -type f -name '*.exe.blockmap' | head -n 1)
+          MANIFEST=release/latest.yml
+          test -n "$INSTALLER" && test -f "$INSTALLER"
+          test -n "$BLOCKMAP" && test -f "$BLOCKMAP"
+          test -f "$MANIFEST"
+          echo "installer=$INSTALLER" >> "$GITHUB_OUTPUT"
+          echo "blockmap=$BLOCKMAP" >> "$GITHUB_OUTPUT"
+          echo "manifest=$MANIFEST" >> "$GITHUB_OUTPUT"
+          sha256sum "$INSTALLER"
+        shell: bash
+
+      - name: Commit version and create release tag
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.version.outputs.version }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          git commit -m "chore(release): Bipelc Cafe $VERSION"
+          git tag "$VERSION"
+          git push origin HEAD:main
+          git push origin "$VERSION"
+        shell: bash
+
+      - name: Publish update release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          INSTALLER: ${{ steps.assets.outputs.installer }}
+          BLOCKMAP: ${{ steps.assets.outputs.blockmap }}
+          MANIFEST: ${{ steps.assets.outputs.manifest }}
+        run: |
+          set -euo pipefail
+          NOTES=$(mktemp)
+          {
+            echo "Bipelc Cafe $VERSION"
+            echo
+            echo "This release is delivered through the in-app updater."
+            echo
+            echo "- Built from commit: $GITHUB_SHA"
+            echo "- Installer SHA-256: $(sha256sum "$INSTALLER" | awk '{print $1}')"
+          } > "$NOTES"
+          gh release create "$VERSION" "$INSTALLER" "$BLOCKMAP" "$MANIFEST" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Bipelc Cafe $VERSION" \
+            --notes-file "$NOTES" \
+            --latest
+        shell: bash
