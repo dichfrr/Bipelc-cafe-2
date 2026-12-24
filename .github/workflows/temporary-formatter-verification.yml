@@ -1,0 +1,35 @@
+name: Temporary formatter verification
+on:
+  push:
+    branches:
+      - feature/bipelc-integrated-people-payroll
+permissions:
+  contents: write
+jobs:
+  format:
+    if: contains(github.event.head_commit.message, '[format-retry]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Apply and verify exact formatter
+        run: |
+          npx oxfmt --write main/routes/employee-finance.ts
+          npx oxfmt --check main/routes/employee-finance.ts
+          git diff -- main/routes/employee-finance.ts
+      - name: Commit only when formatter changes the route
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet -- main/routes/employee-finance.ts; then
+            git add main/routes/employee-finance.ts
+            git commit -m "fix: normalize employee finance route formatting"
+            git push origin "${{ github.ref_name }}"
+          fi
