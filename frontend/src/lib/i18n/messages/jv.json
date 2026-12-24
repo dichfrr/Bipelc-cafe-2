@@ -1849,7 +1849,6 @@
   },
   "settings": {
     "aboutDescription": "Bipelc Cafe yaiku POS restoran sumber kabukak gratis salawase kanggo kafe, restoran, warung roti, food truck, cloud kitchen, lan bar. Kalebu pesenan, meja, menu, tampilan pawon, cetak struk, akses staf, lan panyimpenan data lokal. Undhuh, lakokake layanan, simpen data Panjenengan, lan duweni POS Panjenengan dhewe.",
-    "aboutBipelc Cafe": "Babagan Bipelc Cafe",
     "aboutGithub": "Repositori GitHub",
     "aboutWebsite": "Situs Aplikasi",
     "printerProfileCredit": "Profil printer saka escpos-printer-db (CC BY 4.0)",
@@ -2805,7 +2804,8 @@
     "serviceModelQsr": "Layanan cepet",
     "serviceModelFinedine": "Restoran mewah",
     "serviceModelHybridHint": "Pesenan konter lan gawa mulih dibayar luwih dhisik, pesenan meja sawise layanan. Meja mung dibutuhake kanggo pesenan mangan ing panggonan.",
-    "serviceModelHybrid": "Layanan cepet + fine dining"
+    "serviceModelHybrid": "Layanan cepet + fine dining",
+    "aboutFloCafe": "Babagan Bipelc Cafe"
   },
   "setup": {
     "alreadyCompleted": "Pangaturan wiwitan wis rampung ditindakake ing pamasangan iki. Ngalihake menyang layar mlebu…",
