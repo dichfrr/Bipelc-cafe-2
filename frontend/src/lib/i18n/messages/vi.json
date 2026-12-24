@@ -1849,7 +1849,6 @@
   },
   "settings": {
     "aboutDescription": "Bipelc Cafe là hệ thống POS nhà hàng mã nguồn mở, miễn phí vĩnh viễn dành cho quán cà phê, nhà hàng, tiệm bánh, xe bán lưu động, bếp đám mây và quán bar. Ứng dụng gồm đặt món, quản lý bàn, thực đơn, màn hình bếp, in biên nhận, phân quyền nhân viên và lưu dữ liệu cục bộ. Hãy tải xuống, sử dụng, giữ dữ liệu và làm chủ hệ thống POS của bạn.",
-    "aboutBipelc Cafe": "Giới thiệu Bipelc Cafe",
     "aboutGithub": "Kho mã nguồn GitHub",
     "aboutWebsite": "Trang web ứng dụng",
     "printerProfileCredit": "Hồ sơ máy in từ escpos-printer-db (CC BY 4.0)",
@@ -2805,7 +2804,8 @@
     "serviceModelQsr": "Phục vụ nhanh",
     "serviceModelFinedine": "Nhà hàng cao cấp",
     "serviceModelHybridHint": "Đơn tại quầy và mang đi trả tiền trước, đơn tại bàn trả sau khi phục vụ. Chỉ đơn ăn tại chỗ mới cần chọn bàn.",
-    "serviceModelHybrid": "Phục vụ nhanh + nhà hàng cao cấp"
+    "serviceModelHybrid": "Phục vụ nhanh + nhà hàng cao cấp",
+    "aboutFloCafe": "Giới thiệu Bipelc Cafe"
   },
   "setup": {
     "alreadyCompleted": "Bản cài đặt này đã hoàn tất thiết lập. Đang chuyển đến đăng nhập…",
