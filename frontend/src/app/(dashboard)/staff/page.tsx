@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import Link from 'next/link';
 import axios from 'axios';
 import api from '@/lib/api';
 import { Button } from '@/components/ui/button';
