@@ -21,7 +21,7 @@ function ensureEvidenceDir() {
   }
 }
 
-test.describe('Live Telugu (te / te-IN) E2E verification across FloCafe surfaces', () => {
+test.describe('Live Telugu (te / te-IN) E2E verification across Bipelc Cafe surfaces', () => {
   test('1. Setup wizard offers Telugu (తెలుగు / TE), switches html lang="te-IN" dir="ltr", and renders localized steps', async ({
     page,
   }) => {
