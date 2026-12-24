@@ -225,11 +225,17 @@ async function run() {
       }),
     });
     assertEqualOrThrow(pricingRule.status, 201, 'Manager can create a fixed staff price');
-    await api(baseUrl, `/api/employee-finance/${employeeId}/policy`, {
+    const overridePolicy = await api(baseUrl, `/api/employee-finance/${employeeId}/policy`, {
       method: 'PUT',
       headers: { ...authHeader, 'Content-Type': 'application/json' },
       body: JSON.stringify({ allow_manager_override: true }),
     });
+    assertEqualOrThrow(overridePolicy.status, 200, 'Manager override policy update succeeds');
+    assertEqualOrThrow(
+      Number(overridePolicy.data.policy.allow_manager_override),
+      1,
+      'Manager override policy response is enabled',
+    );
     assertEqualOrThrow(
       Number((db.prepare('SELECT allow_manager_override FROM employee_staff_policies WHERE employee_id = ?').get(employeeId) as any).allow_manager_override),
       1,
