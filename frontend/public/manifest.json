@@ -1,11 +1,11 @@
 {
-  "name": "Flo",
-  "short_name": "Flo",
-  "description": "Smart Point of Sale for restaurants, salons, and retail",
+  "name": "Bipelc Cafe",
+  "short_name": "Bipelc Cafe",
+  "description": "Bipelc Cafe — point of sale for cafes and restaurants by Bipelc Studio",
   "start_url": "/dashboard",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#3248FF",
+  "background_color": "#FFF1D6",
+  "theme_color": "#FFF1D6",
   "orientation": "any",
   "icons": [
     {
