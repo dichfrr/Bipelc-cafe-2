@@ -1,6 +1,6 @@
 {
   "name": "flo-desktop",
-  "version": "3.14.12",
+  "version": "3.14.13",
   "description": "Bipelc Cafe — offline-first point of sale for cafes and restaurants, developed by Bipelc Studio.",
   "engines": {
     "node": ">=22.12.0"
