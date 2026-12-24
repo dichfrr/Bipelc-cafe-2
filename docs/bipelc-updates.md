@@ -34,3 +34,9 @@ removing its local database or backups.
 ### Windows application icon
 
 The Windows installer uses `assets/icon-512.png` as its icon source. Keep this image at 256×256 pixels or larger; the legacy `assets/icon.ico` contains only a 64×64 image and must not be used for Windows packaging.
+
+### In-app update smoke test
+
+After installing a published Windows release, publish one subsequent patch
+release and verify the installed app can detect it, download it, and restart
+into the newer version. Confirm the app data and database remain intact.
