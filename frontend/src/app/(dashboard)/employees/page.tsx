@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import api from '@/lib/api';
 import { useAuthStore } from '@/store/auth';
 import { tenantCan } from '@/lib/permissions';
@@ -248,8 +249,14 @@ export default function EmployeesPage() {
                     <div className="flex gap-2">
                       {canWrite && (
                         <>
+                          <Link
+                            href={`/employee-finance?employee=${employee.id}`}
+                            className="rounded-md border border-border px-2 py-1"
+                          >
+                            {tr('Finance', 'حساب پرسنل')}
+                          </Link>
                           <button
-                            onClick={() => startEdit(employee)}
+                            onClick={() => startEdit(employee)
                             className="rounded-md border border-border px-2 py-1"
                           >
                             {tr('Edit', 'ویرایش')}
