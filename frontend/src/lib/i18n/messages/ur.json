@@ -1849,7 +1849,6 @@
   },
   "settings": {
     "aboutDescription": "Bipelc Cafe کافی، ریسٹورنٹ، بیکری، فوڈ ٹرک، کلاؤڈ کچن اور بار کے لیے ہمیشہ مفت، اوپن سورس ریسٹورنٹ POS ہے۔ اس میں آرڈرنگ، میزیں، مینو، کچن ڈسپلے، رسید پرنٹنگ، ملازم رسائی اور مقامی ڈیٹا اسٹوریج شامل ہے۔ ڈاؤن لوڈ کریں، سروس چلائیں، اپنا ڈیٹا رکھیں اور اپنا POS استعمال کریں۔",
-    "aboutBipelc Cafe": "Bipelc Cafe کے بارے میں",
     "aboutGithub": "GitHub ریپازٹری",
     "aboutWebsite": "ایپ ویب سائٹ",
     "printerProfileCredit": "escpos-printer-db سے پرنٹر پروفائلز (CC BY 4.0)",
@@ -2805,7 +2804,8 @@
     "serviceModelQsr": "فوری سروس",
     "serviceModelFinedine": "فائن ڈائننگ",
     "serviceModelHybridHint": "کاؤنٹر اور ٹیک اوے آرڈر کی ادائیگی پہلے، میز کے آرڈر کی سروس کے بعد ہوتی ہے۔ میز صرف ڈائن اِن آرڈر کے لیے ضروری ہے۔",
-    "serviceModelHybrid": "فوری سروس + فائن ڈائننگ"
+    "serviceModelHybrid": "فوری سروس + فائن ڈائننگ",
+    "aboutFloCafe": "Bipelc Cafe کے بارے میں"
   },
   "setup": {
     "alreadyCompleted": "اس انسٹال کا سیٹ اپ پہلے ہی مکمل ہو چکا ہے۔ سائن ان پر بھیج رہا ہے…",
