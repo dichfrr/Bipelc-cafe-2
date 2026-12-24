@@ -29,10 +29,6 @@
 
   <launchable type="desktop-id">flocafe.desktop</launchable>
 
-  <url type="homepage">https://flopos.com</url>
-  <url type="vcs-browser">https://github.com/FreeOpenSourcePOS/FloCafe</url>
-  <url type="bugtracker">https://github.com/FreeOpenSourcePOS/FloCafe/issues</url>
-  <url type="help">https://github.com/FreeOpenSourcePOS/FloCafe/discussions</url>
 
   <screenshots>
     <screenshot type="default">
