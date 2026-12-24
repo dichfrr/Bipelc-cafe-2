@@ -256,7 +256,7 @@ export default function EmployeesPage() {
                             {tr('Finance', 'حساب پرسنل')}
                           </Link>
                           <button
-                            onClick={() => startEdit(employee)
+                            onClick={() => startEdit(employee)}
                             className="rounded-md border border-border px-2 py-1"
                           >
                             {tr('Edit', 'ویرایش')}
