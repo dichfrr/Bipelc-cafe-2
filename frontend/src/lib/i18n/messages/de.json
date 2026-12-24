@@ -1849,7 +1849,6 @@
   },
   "settings": {
     "aboutDescription": "Bipelc Cafe ist ein dauerhaft kostenloses Open-Source-Kassensystem für Cafés, Restaurants, Bäckereien, Imbisse, Cloud-Küchen und Bars. Es umfasst Bestellungen, Tische, Menüs, Küchenanzeige, Belegdruck, Personalzugänge und lokale Datenspeicherung. Laden Sie es herunter, nutzen Sie es und behalten Sie die Kontrolle über Ihre Daten und Ihr Kassensystem.",
-    "aboutBipelc Cafe": "Über Bipelc Cafe",
     "aboutGithub": "GitHub-Repository",
     "aboutWebsite": "App-Website",
     "printerProfileCredit": "Druckerprofile von escpos-printer-db (CC BY 4.0)",
@@ -2805,7 +2804,8 @@
     "serviceModelQsr": "Schnellservice",
     "serviceModelFinedine": "Gehobene Gastronomie",
     "serviceModelHybridHint": "Theken- und Außer-Haus-Bestellungen werden vorab bezahlt, Tischbestellungen nach dem Service. Ein Tisch ist nur für Bestellungen vor Ort nötig.",
-    "serviceModelHybrid": "Schnellservice + gehobene Gastronomie"
+    "serviceModelHybrid": "Schnellservice + gehobene Gastronomie",
+    "aboutFloCafe": "Über Bipelc Cafe"
   },
   "setup": {
     "alreadyCompleted": "Die Ersteinrichtung wurde bereits abgeschlossen. Weiterleitung zur Anmeldung…",
