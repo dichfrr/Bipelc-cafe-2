@@ -8,7 +8,7 @@ Status: design proposal; no runtime behavior or database schema has been changed
 - Staff orders use the normal order, kitchen, recipe, inventory, and cancellation flows wherever applicable.
 - Each employee has configurable staff prices/discounts per menu item, including a zero-price (free) rule.
 - Staff order charges are posted to that employee's balance on the business day the order is placed.
-- Each employee has a configurable credit limit. A new order that would exceed the limit is rejected with a clear explanation; privileged override, if added, must be permission-gated and audited.
+- All staff-order limits are configurable by the manager per employee; there are no hard-coded mandatory limits. Independently enable/disable an overall outstanding-balance limit, a daily order-spend limit, and a monthly order-spend limit. Each enabled limit has a manager-defined amount. A new order is rejected if it breaches any enabled limit; any override must be permission-gated, require a reason, and be audited. If all limits are disabled, the employee has no staff-order limit.
 - Payroll is a separate monthly/contractual settlement process. At payroll close, approved staff-order balance is deducted from net pay. Daily means daily posting to the employee ledger, not daily payment of salary.
 - Staff order transactions must never silently become cash/card payments or ordinary unpaid customer receivables.
 
@@ -41,9 +41,11 @@ Keep employee HR identity separate from login identities.
 - Permission-gate reveal/edit/export operations and audit them. Mask values by default.
 
 ### employee_staff_order_policy
-- employee_id, credit_limit, optional daily_limit, is_staff_ordering_enabled
-- Effective dates and actor/audit metadata.
-- Credit-limit calculation must include outstanding staff-order debits minus settlements/credits, not lifetime spend.
+- employee_id, is_staff_ordering_enabled
+- Independently configurable controls: `outstanding_balance_limit_enabled` + `outstanding_balance_limit_amount`; `daily_spend_limit_enabled` + `daily_spend_limit_amount`; `monthly_spend_limit_enabled` + `monthly_spend_limit_amount`.
+- Manager can enable any combination, disable all limits, and edit each amount per employee from the management UI. No fixed defaults may silently impose a limit; newly created employee policies must make the chosen limit state explicit.
+- Outstanding-balance limit is calculated from posted debits minus settlements and credits, not lifetime spend. Daily/monthly spend limits use staff orders within the configured business-day/month boundaries; specify whether cancelled/reversed orders are excluded from spend.
+- Effective dates, currency, timezone/business-date basis, and actor/audit metadata must be stored.
 
 ### staff_item_prices
 - employee_id or employee group, product_id, pricing_mode (fixed, discount_percent, discount_amount, free)
@@ -68,7 +70,7 @@ Append-only financial ledger:
 ## POS staff-order flow
 1. Cashier opens POS and selects Staff order (not a table).
 2. Cashier searches and selects an active employee.
-3. POS loads that employee's current eligibility, outstanding balance, credit limit, and applicable item pricing.
+3. POS loads that employee's current eligibility, outstanding balance, each enabled limit and remaining allowance, and applicable item pricing.
 4. Cashier adds products and modifiers using the normal cart.
 5. Server recalculates prices and validates the limit; the client is never trusted for the final amount.
 6. On successful submit, one database transaction creates the order, order-item price snapshots, inventory deductions, and employee-ledger debit.
@@ -98,7 +100,7 @@ Cashiers may create staff orders and see only the minimum employee data needed f
 ### Phase 0 — verify and lock domain contracts
 - Confirm business timezone/day-boundary behavior and currency precision.
 - Inspect existing order types, bill/payment settlement, inventory cancellation, audit log, authorization, and backup/migration tests.
-- Decide staff benefit accounting treatment and whether limits are per-day, outstanding balance, or both.
+- Confirm manager-configurable per-employee limit controls (outstanding balance, daily spend, monthly spend), business timezone/day boundary, and whether cancelled/reversed orders count toward spend.
 - Confirm payroll period cadence and which deductions are permitted under the applicable employment rules.
 
 ### Phase 1 — employee directory
@@ -108,7 +110,7 @@ Cashiers may create staff orders and see only the minimum employee data needed f
 - Keep existing login users and their role administration unchanged.
 
 ### Phase 2 — staff pricing and POS order destination
-- Add employee pricing policies and employee credit-limit configuration.
+- Add employee pricing policies and manager-configurable per-employee limit controls (overall outstanding balance, daily spend, monthly spend), each independently switchable.
 - Add Staff order destination in POS; cashier selects employee.
 - Integrate with existing order creation, kitchen routing, inventory, and order audit.
 - Add atomic ledger debit, cancellation reversal, idempotency, and limit enforcement.
