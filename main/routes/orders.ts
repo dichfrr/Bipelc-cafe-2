@@ -2350,6 +2350,20 @@ router.post(
             });
           }
         }
+        let staffPolicy: Record<string, any> | null = null;
+        if (staffEmployeeId) {
+          const staffEmployee = db.prepare("SELECT id, employment_status FROM employees WHERE id = ? AND archived_at IS NULL")
+            .get(staffEmployeeId) as { id: string; employment_status: string } | undefined;
+          if (!staffEmployee || staffEmployee.employment_status !== 'active') {
+            throw Object.assign(new Error('Selected employee is not active'), { statusCode: 404 });
+          }
+          staffPolicy = db.prepare('SELECT * FROM employee_staff_policies WHERE employee_id = ?')
+            .get(staffEmployeeId) as Record<string, any> | undefined || null;
+          if (!staffPolicy || Number(staffPolicy.staff_orders_enabled) !== 1) {
+            throw Object.assign(new Error('Staff orders are disabled for this employee'), { statusCode: 409 });
+          }
+        }
+
         // Generate order number inside transaction to prevent race conditions
         const orderNumber = generateOrderNumber();
 
