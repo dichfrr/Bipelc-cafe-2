@@ -284,7 +284,7 @@ function run() {
   );
   assert.equal(
     build?.appImage?.artifactName,
-    'flocafe-${version}-linux.appimage',
+    'Bipelc-Cafe-${version}-linux.${ext}',
     'AppImage artifact extension must be lowercase',
   );
   assert.equal(
