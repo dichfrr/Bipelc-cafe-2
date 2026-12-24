@@ -3457,7 +3457,9 @@
     "downloadFailedToStart": "Impossible de démarrer le téléchargement. Réessayez.",
     "autoCheckTitle": "Rechercher automatiquement les mises à jour",
     "autoCheckDescription": "Si activé, Flo Cafe recherche les nouvelles versions au démarrage et demande avant de télécharger. Si désactivé, utilisez Rechercher des mises à jour manuellement.",
-    "autoCheckToggleFailed": "Impossible de modifier le paramètre de mise à jour automatique."
+    "autoCheckToggleFailed": "Impossible de modifier le paramètre de mise à jour automatique.",
+    "checkNow": "Rechercher des mises à jour",
+    "checking": "Vérification…"
   },
   "qrMenu": {
     "classicBistro": "Bistrot Classique",
