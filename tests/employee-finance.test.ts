@@ -230,6 +230,11 @@ async function run() {
       headers: { ...authHeader, 'Content-Type': 'application/json' },
       body: JSON.stringify({ allow_manager_override: true }),
     });
+    assertEqualOrThrow(
+      Number((db.prepare('SELECT allow_manager_override FROM employee_staff_policies WHERE employee_id = ?').get(employeeId) as any).allow_manager_override),
+      1,
+      'Staff-order manager override policy is persisted',
+    );
 
     const refusedStaffOrder = await api(baseUrl, '/api/orders', {
       method: 'POST',
