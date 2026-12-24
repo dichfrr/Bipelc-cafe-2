@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from 'express';
 import { randomUUID } from 'node:crypto';
 import { getDatabase, getSettingValue, now } from '../db';
 import { requirePermission, requireAnyPermission } from '../services/authorization';
+import { getCurrencyFractionDigits } from '../countries';
 
 const router = Router();
 const READ = requirePermission('staff.view');
@@ -449,7 +450,7 @@ router.post('/payroll/:periodId/approve', requirePermission('staff.privileged.ma
   if (period.status !== 'review') return res.status(409).json({ error: 'Only payroll in review can be approved' });
   const lines = db.prepare('SELECT * FROM payroll_lines WHERE payroll_period_id = ?').all(periodId) as Array<Record<string, any>>;
   if (!lines.length) return res.status(409).json({ error: 'Payroll has no employee lines' });
-  const factor = 100;
+  const factor = 10 ** getCurrencyFractionDigits(period.currency);
   const timestamp = now();
   db.transaction(() => {
     let grossTotal = 0;
