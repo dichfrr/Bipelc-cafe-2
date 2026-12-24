@@ -74,6 +74,8 @@ Recurring procedures with an outcome.
 
 ## Maintainers
 
+- [Windows update flow and in-place upgrade checks](bipelc-updates.md)
+
 Procedures for people with release credentials.
 
 | Page | Subject |
