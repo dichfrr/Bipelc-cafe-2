@@ -21,6 +21,7 @@ type Employee = {
   department: string | null;
   employment_status: 'active' | 'on_leave' | 'terminated';
   start_date: string | null;
+  end_date: string | null;
   notes: string | null;
   archived_at: string | null;
 };
