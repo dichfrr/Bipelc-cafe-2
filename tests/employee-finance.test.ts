@@ -214,6 +214,13 @@ async function run() {
       track_inventory: true,
       stock_quantity: 5,
     });
+    const eligibleStaff = await api(baseUrl, '/api/employee-finance/staff-orders/eligible', {
+      method: 'GET',
+      headers: authHeader,
+    });
+    assertEqualOrThrow(eligibleStaff.status, 200, 'Cashier can load eligible staff-order destinations');
+    assertEqualOrThrow(eligibleStaff.data.employees[0].id, employeeId, 'Eligible list contains only enabled active employees');
+
     const pricingRule = await api(baseUrl, `/api/employee-finance/${employeeId}/pricing`, {
       method: 'POST',
       headers: { ...authHeader, 'Content-Type': 'application/json' },
