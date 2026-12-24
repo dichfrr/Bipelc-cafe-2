@@ -124,8 +124,8 @@
     "active": "فعال",
     "add": "افزودن",
     "amount": "مبلغ",
-    "appDescription": "صندوق فروش هوشمند برای رستوران‌ها",
-    "appTitle": "Flo",
+    "appDescription": "نرم‌افزار فروش و مدیریت کافه و رستوران",
+    "appTitle": "Bipelc Cafe",
     "brandName": "Bipelc Cafe",
     "businessNameFallback": "فروشگاه",
     "cancel": "لغو",
@@ -148,7 +148,7 @@
     "justNow": "همین اکنون",
     "loading": "در حال بارگذاری",
     "loadingScreen": "در حال بارگذاری",
-    "logoAlt": "Flo Cafe",
+    "logoAlt": "Bipelc Cafe",
     "maximize": "بیشینه",
     "menu": "منو",
     "minimize": "کمینه",
@@ -3457,7 +3457,9 @@
     "downloadFailedToStart": "شروع دانلود ممکن نشد. دوباره تلاش کنید.",
     "autoCheckTitle": "بررسی خودکار به‌روزرسانی‌ها",
     "autoCheckDescription": "در حالت روشن، Flo Cafe هنگام شروع نسخه‌های جدید را بررسی می‌کند و پیش از دانلود می‌پرسد. در حالت خاموش، از بررسی به‌روزرسانی‌ها به‌صورت دستی استفاده کنید.",
-    "autoCheckToggleFailed": "تغییر تنظیم به‌روزرسانی خودکار ممکن نشد."
+    "autoCheckToggleFailed": "تغییر تنظیم به‌روزرسانی خودکار ممکن نشد.",
+    "checkNow": "بررسی به‌روزرسانی",
+    "checking": "در حال بررسی…"
   },
   "qrMenu": {
     "classicBistro": "کلاسیک اغذیه فروشی و مشروب فروشی",
