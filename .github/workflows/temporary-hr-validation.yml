@@ -1,0 +1,36 @@
+name: Temporary HR validation
+on:
+  push:
+    branches:
+      - feature/bipelc-integrated-people-payroll
+permissions:
+  contents: write
+jobs:
+  validate:
+    if: contains(github.event.head_commit.message, '[validate-hr]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Format HR changes
+        run: npx oxfmt --write -- main/routes/employee-finance.ts tests/employee-finance.test.ts
+      - name: Run employee finance integration test
+        run: npm run test:employee-finance
+      - name: Build backend
+        run: npm run build
+      - name: Commit formatter changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet; then
+            git add main/routes/employee-finance.ts tests/employee-finance.test.ts
+            git commit -m "style(hr): format contract and payroll workflow"
+            git push origin "${{ github.ref_name }}"
+          fi
