@@ -10567,6 +10567,51 @@ export const MIGRATIONS: { version: number; name: string; up: () => void }[] = [
         );
         CREATE INDEX IF NOT EXISTS idx_payroll_lines_employee
           ON payroll_lines(employee_id, payroll_period_id);
+
+        CREATE TRIGGER IF NOT EXISTS trg_employee_ledger_no_update
+        BEFORE UPDATE ON employee_ledger
+        BEGIN
+          SELECT RAISE(ABORT, 'employee_ledger is append-only');
+        END;
+        CREATE TRIGGER IF NOT EXISTS trg_employee_ledger_no_delete
+        BEFORE DELETE ON employee_ledger
+        BEGIN
+          SELECT RAISE(ABORT, 'employee_ledger is append-only');
+        END;
+        CREATE TRIGGER IF NOT EXISTS trg_employee_contracts_no_update
+        BEFORE UPDATE ON employee_contracts
+        BEGIN
+          SELECT RAISE(ABORT, 'employee_contracts are versioned; insert a new contract version');
+        END;
+        CREATE TRIGGER IF NOT EXISTS trg_employee_contracts_no_delete
+        BEFORE DELETE ON employee_contracts
+        BEGIN
+          SELECT RAISE(ABORT, 'employee_contracts are retained for audit');
+        END;
+        CREATE TRIGGER IF NOT EXISTS trg_payroll_period_paid_no_update
+        BEFORE UPDATE ON payroll_periods
+        WHEN OLD.status = 'paid'
+        BEGIN
+          SELECT RAISE(ABORT, 'paid payroll periods are immutable');
+        END;
+        CREATE TRIGGER IF NOT EXISTS trg_payroll_period_paid_no_delete
+        BEFORE DELETE ON payroll_periods
+        WHEN OLD.status = 'paid'
+        BEGIN
+          SELECT RAISE(ABORT, 'paid payroll periods are immutable');
+        END;
+        CREATE TRIGGER IF NOT EXISTS trg_payroll_lines_locked_no_update
+        BEFORE UPDATE ON payroll_lines
+        WHEN (SELECT status FROM payroll_periods WHERE id = OLD.payroll_period_id) IN ('approved', 'paid', 'voided')
+        BEGIN
+          SELECT RAISE(ABORT, 'approved payroll lines are immutable');
+        END;
+        CREATE TRIGGER IF NOT EXISTS trg_payroll_lines_locked_no_delete
+        BEFORE DELETE ON payroll_lines
+        WHEN (SELECT status FROM payroll_periods WHERE id = OLD.payroll_period_id) IN ('approved', 'paid', 'voided')
+        BEGIN
+          SELECT RAISE(ABORT, 'approved payroll lines are immutable');
+        END;
       `);
     },
   },
