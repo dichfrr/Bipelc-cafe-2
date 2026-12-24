@@ -3309,6 +3309,9 @@ router.post(
       if (!order) {
         return res.status(404).json({ error: 'Order not found' });
       }
+      if (order.staff_employee_id) {
+        return res.status(409).json({ error: 'Staff orders cannot be appended to; cancel and place a new staff order', code: 'STAFF_ORDER_IMMUTABLE' });
+      }
 
       // Return stored idempotent replay if already processed.
       if (idempotencyKey && requestHash) {
@@ -4386,6 +4389,9 @@ router.patch(
       if (!order) {
         return res.status(404).json({ error: 'Order not found' });
       }
+      if (order.staff_employee_id) {
+        return res.status(409).json({ error: 'Staff orders cannot be assigned to customers', code: 'STAFF_ORDER_IMMUTABLE' });
+      }
 
       const { customer_id } = req.body;
 
@@ -4902,6 +4908,9 @@ const handleOrderDiscount = asyncHandler(async (req: Request, res: Response) => 
     const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(req.params.id) as any;
     if (!order) {
       return res.status(404).json({ error: 'Order not found' });
+    }
+    if (order.staff_employee_id) {
+      return res.status(409).json({ error: 'Staff-order pricing is controlled by employee pricing rules', code: 'STAFF_ORDER_IMMUTABLE' });
     }
     try {
       assertScheduledOrderUnpaidForEdit(db, req.params.id as string, order);
@@ -6067,8 +6076,11 @@ const handleItemPriceOverride = asyncHandler(async (req: Request, res: Response)
       if (!currentOrder) {
         throw Object.assign(new Error('Order not found'), { statusCode: 404 });
       }
+      if (currentOrder.staff_employee_id) {
+        throw Object.assign(new Error('Staff-order pricing is controlled by employee pricing rules'), { statusCode: 409, code: 'STAFF_ORDER_IMMUTABLE' });
+      }
       if (['completed', 'cancelled'].includes(currentOrder.status)) {
-        throw Object.assign(new Error('Cannot override prices on a completed or cancelled order'), {
+        throw Object.assign(new Error('Cannot override prices on a completed or cancelled order'),
           statusCode: 400,
         });
       }
