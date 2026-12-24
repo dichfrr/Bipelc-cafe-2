@@ -1,0 +1,38 @@
+name: Temporary Employee Branch Formatter
+
+on:
+  push:
+    branches:
+      - feature/bipelc-employee-directory
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/bipelc-employee-directory
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Format changed source files
+        run: npx oxfmt --write -- main/routes/employees.ts tests/payment-methods-split-checks.test.ts
+      - name: Commit formatting if needed
+        run: |
+          if git diff --quiet; then
+            echo "Files already formatted."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add main/routes/employees.ts tests/payment-methods-split-checks.test.ts
+          git commit -m "style: format employee directory changes"
+          git push origin HEAD:feature/bipelc-employee-directory
