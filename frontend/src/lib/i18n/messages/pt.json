@@ -1849,7 +1849,6 @@
   },
   "settings": {
     "aboutDescription": "O Bipelc Cafe é um PDV de restaurante gratuito para sempre e de código aberto para cafeterias, restaurantes, padarias, food trucks, dark kitchens e bares. Inclui pedidos, mesas, menus, display de cozinha, impressão de comprovantes, acesso da equipe e armazenamento local de dados. Baixe, execute o serviço, mantenha seus dados e seja dono do seu PDV.",
-    "aboutBipelc Cafe": "Sobre o Bipelc Cafe",
     "aboutGithub": "Repositório GitHub",
     "aboutWebsite": "Site do aplicativo",
     "printerProfileCredit": "Perfis de impressora do escpos-printer-db (CC BY 4.0)",
@@ -2805,7 +2804,8 @@
     "serviceModelQsr": "Serviço rápido",
     "serviceModelFinedine": "Restaurante",
     "serviceModelHybridHint": "Pedidos de balcão e para viagem são pagos antes, os de mesa após o serviço. A mesa só é obrigatória em pedidos para consumo no local.",
-    "serviceModelHybrid": "Serviço rápido + restaurante"
+    "serviceModelHybrid": "Serviço rápido + restaurante",
+    "aboutFloCafe": "Sobre o Bipelc Cafe"
   },
   "setup": {
     "alreadyCompleted": "A configuração já foi concluída nesta instalação. Redirecionando para o login…",
