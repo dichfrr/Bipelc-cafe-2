@@ -1,0 +1,25 @@
+name: Temporary Oxfmt Format Debug
+
+on:
+  push:
+    branches:
+      - feature/update-16-staff-management
+
+permissions:
+  contents: read
+
+jobs:
+  format-debug:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Format selected files and print exact diff
+        run: |
+          npx oxfmt --write -- main/routes/orders.ts tests/cancel-override.test.ts
+          git diff --unified=3 -- main/routes/orders.ts tests/cancel-override.test.ts
