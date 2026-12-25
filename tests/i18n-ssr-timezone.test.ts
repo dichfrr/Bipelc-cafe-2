@@ -254,7 +254,7 @@ async function run(): Promise<void> {
       'Non-ENVIRONMENT_FALLBACK errors must be forwarded to console.error by handleI18nError',
     );
     console.log(
-      '  ✓ Other error codes (e.g. MISSING_MESSAGE) are forwarded to console.error by production handleI18nError',
+      '  ✓ MISSING_MESSAGE errors are forwarded by handleI18nError',
     );
 
     // 3. SSR render inside I18nProvider
