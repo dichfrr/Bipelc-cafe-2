@@ -10448,7 +10448,6 @@ export const MIGRATIONS: { version: number; name: string; up: () => void }[] = [
       `);
     },
   },
-,
   {
     version: 128,
     name: 'add_employee_finance_and_payroll',
