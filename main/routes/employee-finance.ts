@@ -127,7 +127,8 @@ router.post('/:employeeId/payroll/:period/pay', WRITE, (req, res) => {
   if (payroll.status !== 'draft') return fail(res, 409, 'Payroll is already paid');
   db.transaction(() => {
     db.prepare("UPDATE employee_payroll SET status='paid', paid_at=?, updated_at=? WHERE id=? AND status='draft'").run(now(), now(), payroll.id);
-    db.prepare("INSERT INTO employee_ledger (id, employee_id, entry_type, amount_minor, note, reference, created_by, created_at) VALUES (?, ?, 'payment', ?, ?, ?, ?, ?)").run(randomUUID(), employeeId, payroll.net_salary_minor, 'Payroll payment ' + period, 'payroll:' + period, actor(req), now());
+    // Payroll is an employer-to-employee payment, not a repayment of staff meal debt.
+    // Keep payroll status separate from the employee consumption ledger.
   })();
   res.json({ payroll: db.prepare('SELECT * FROM employee_payroll WHERE id = ?').get(payroll.id) });
 });
