@@ -23,7 +23,7 @@ export default function EmployeeFinancePage() {
   const [saving, setSaving] = useState(false);
   const [policy, setPolicy] = useState({ enabled: false, daily: '', monthly: '', debt: '' });
   const [ledger, setLedger] = useState({ entry_type: 'payment', amount_minor: '', note: '' });
-  const [payroll, setPayroll] = useState({ period: new Date().toISOString().slice(0,7), base: '', allowances: '', overtime: '', bonus: '', advance: '', deductions: '' });
+  const [payroll, setPayroll] = useState({ period: new Date().toISOString().slice(0,7), base: '', allowances: '', overtime: '', bonus: '', advance: '', deductions: '', deductDebt: false });
 
   const loadEmployees = useCallback(async () => {
     try {
@@ -100,6 +100,7 @@ export default function EmployeeFinancePage() {
         bonus_minor: Number(payroll.bonus || 0),
         advance_minor: Number(payroll.advance || 0),
         deductions_minor: Number(payroll.deductions || 0),
+        deduct_staff_debt: payroll.deductDebt,
       });
       toast.success('فیش حقوقی پیش‌نویس ذخیره شد');
       await loadFinance();
@@ -164,6 +165,7 @@ export default function EmployeeFinancePage() {
           <form onSubmit={savePayroll} className="grid gap-3 md:grid-cols-3">
             <label><span className={labelClass}>دوره</span><input required type="month" className={inputClass} value={payroll.period} onChange={(e) => setPayroll({ ...payroll, period: e.target.value })} /></label>
             {([['base','حقوق پایه'],['allowances','مزایا'],['overtime','اضافه‌کاری'],['bonus','پاداش'],['advance','مساعده'],['deductions','کسورات']] as const).map(([key,title]) => <label key={key}><span className={labelClass}>{title}</span><input type="number" min="0" className={inputClass} value={payroll[key]} onChange={(e) => setPayroll({ ...payroll, [key]: e.target.value })} /></label>)}
+            <label className="flex items-center gap-2 text-sm md:col-span-3"><input type="checkbox" checked={payroll.deductDebt} onChange={(e) => setPayroll({ ...payroll, deductDebt: e.target.checked })} /> کسر بدهی سفارش‌های پرسنلی از حقوق (تا سقف بدهی موجود)</label>
             <button disabled={saving} className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50">ذخیره پیش‌نویس فیش</button>
           </form>
           <div className="space-y-2">{data?.payroll.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-2 text-sm"><span>{item.period} — خالص: <strong>{moneyLabel(item.net_salary_minor)}</strong> — {item.status === 'paid' ? 'پرداخت شده' : 'پیش‌نویس'}</span>{item.status === 'draft' && <button onClick={() => void payPayroll(item.period)} className="rounded-lg border border-border px-3 py-1.5">ثبت پرداخت</button>}</div>)}</div>
