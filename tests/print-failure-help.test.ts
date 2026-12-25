@@ -153,8 +153,8 @@ assertEqualOrThrow(
 );
 assertEqualOrThrow(
   formatKotErrorToast('WritePrinter failed', 'KOT print failed', { cause: 'cover_open' }),
-  FIX.cause.cover_open,
-  'formatKotErrorToast prefers the cause hint',
+  COVER_OPEN_HINT_FA,
+  'formatKotErrorToast prefers the Persian cause hint',
 );
 assertEqualOrThrow(
   formatReceiptErrorToast('print failed', 'Receipt print failed', { failureClass: 'offline' }),
