@@ -113,6 +113,8 @@ assertEqualOrThrow(
 const SNMP_DETAIL = 'printer is offline (SNMP status is enabled on this printer port)';
 const SNMP_HINT_FA =
   'ویندوز این چاپگر را آفلاین نشان می‌دهد چون به SNMP پاسخ نمی‌دهد. Properties چاپگر > Ports > Configure Port را باز کنید، گزینه «SNMP Status Enabled» را بردارید و OK را بزنید.';
+const DRIVER_ERROR_HINT_FA =
+  'درایور چاپ داده خام را نپذیرفت. در ویندوز درایور این چاپگر را روی «Generic / Text Only» بگذارید.';
 assertEqualOrThrow(
   printFailureHint({ failureClass: 'offline', platform: 'win32', detail: SNMP_DETAIL }, t),
   FIX.cause.queue_offline_snmp,
@@ -145,8 +147,8 @@ assertEqualOrThrow(
 // ── Toast paths use the hint and keep the old paths ─────────────────────────
 assertEqualOrThrow(
   formatKotErrorToast('print failed', 'KOT print failed', { failureClass: 'driver_error' }),
-  FIX.class.driver_error,
-  'formatKotErrorToast returns the failure_class hint',
+  DRIVER_ERROR_HINT_FA,
+  'formatKotErrorToast returns the Persian failure_class hint',
 );
 assertEqualOrThrow(
   formatKotErrorToast('WritePrinter failed', 'KOT print failed', { cause: 'cover_open' }),
