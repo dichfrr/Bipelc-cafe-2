@@ -379,6 +379,37 @@ export default function CartPanel({
     };
   }, [isRestaurant, orderTypeMeasureKey, cart.orderType, isOrderTypeCompact]);
   const fmt = useFormatCurrency();
+  const selectedStaffEmployee = staffEmployees.find(
+    (employee) => employee.id === staffOrderEmployeeId,
+  );
+  const staffProductPrices = new Map(
+    (selectedStaffEmployee?.product_prices || []).map((price) => [price.product_id, price]),
+  );
+  const currencyFractionDigits = getCurrencyFractionDigits(currentTenant?.currency || '');
+  const cartUnitPrice = (item: CartItem) => {
+    const employeePrice = !item.price_override
+      ? staffProductPrices.get(item.product.id)
+      : undefined;
+    if (employeePrice) {
+      return employeePrice.is_free
+        ? 0
+        : Number(employeePrice.price_minor) / 10 ** currencyFractionDigits;
+    }
+    const onlineSelected =
+      cart.orderType === 'online' && cart.onlinePlatform.trim().length > 0;
+    return cartLineUnitPrice(item, onlineSelected);
+  };
+  const cartSubtotal = cart.items.reduce((sum, item) => {
+    const addonTotal = item.addons.reduce(
+      (addonSum, addon) => addonSum + Number(addon.price) * (addon.quantity || 1),
+      0,
+    );
+    return Number(
+      (sum + (cartUnitPrice(item) + addonTotal) * item.quantity).toFixed(
+        currencyFractionDigits,
+      ),
+    );
+  }, 0);
   const effectiveTimezone = storeTimezone || currentTenant?.timezone || 'UTC';
   const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {
@@ -435,7 +466,7 @@ export default function CartPanel({
   const appliedCharges = calculateAppliedCharges({
     definitions: applicableCharges,
     orderType: cart.orderType,
-    subtotal: cart.subtotal(),
+    subtotal: cartSubtotal,
     discountAmount: 0,
     waivedIds: cart.waivedChargeIds,
     optedInIds: cart.optedInChargeIds,
@@ -929,7 +960,7 @@ export default function CartPanel({
             {cart.items.map((item) => {
               const onlineSelected =
                 cart.orderType === 'online' && cart.onlinePlatform.trim().length > 0;
-              const unitPrice = cartLineUnitPrice(item, onlineSelected);
+              const unitPrice = cartUnitPrice(item);
               const addonUnitTotal = item.addons.reduce(
                 (sum, a) => sum + Number(a.price) * (a.quantity || 1),
                 0,
@@ -1097,7 +1128,7 @@ export default function CartPanel({
           <span className="ms-auto flex flex-wrap items-baseline justify-end gap-1.5 min-w-0">
             <span className="text-xs font-semibold text-foreground">{t('subtotal')}</span>
             <span className="text-sm font-bold text-brand tabular-nums">
-              {fmt(cart.subtotal())}
+              {fmt(cartSubtotal)}
             </span>
           </span>
         </div>
