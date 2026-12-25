@@ -1,4 +1,4 @@
-name: Bipelc Windows Preview
+name: Bipelc Windows Beta Update
 
 on:
   workflow_dispatch:
@@ -11,19 +11,27 @@ on:
   push:
     branches:
       - feature/update-16-staff-management
+    paths:
+      - '.github/workflows/bipelc-windows-preview.yml'
+      - 'main/**'
+      - 'frontend/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'shared/**'
+      - 'scripts/**'
 
 permissions:
   contents: write
 
 concurrency:
-  group: bipelc-windows-preview
+  group: bipelc-windows-beta-update
   cancel-in-progress: false
 
 jobs:
   build-and-release:
-    name: Build Windows installer and publish preview
+    name: Build Windows beta and publish in-app update
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - name: Check out selected source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,6 +47,13 @@ jobs:
             package-lock.json
             frontend/package-lock.json
 
+      - name: Set beta version
+        id: version
+        shell: bash
+        run: |
+          npm version 3.14.17-beta.1 --no-git-tag-version --ignore-scripts
+          echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
       - name: Install dependencies
         run: npm ci
         env:
@@ -52,48 +67,58 @@ jobs:
       - name: Compile Electron main process
         run: npm run build
 
-      - name: Package Windows NSIS installer
-        run: npx electron-builder --win nsis --x64 --publish never
+      - name: Package Windows installer and beta updater metadata
+        run: npx electron-builder --win nsis --x64 --publish never -c.publish.channel=beta
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
 
-      - name: Verify installer exists
-        id: installer
+      - name: Verify all in-app update assets
+        id: assets
         shell: pwsh
         run: |
           $installer = Get-ChildItem -Path release -Filter '*.exe' -File | Select-Object -First 1
-          if (-not $installer) {
-            throw 'Windows installer was not produced.'
-          }
+          if (-not $installer) { throw 'Windows installer was not produced.' }
+          $blockmap = Get-Item -LiteralPath ($installer.FullName + '.blockmap') -ErrorAction SilentlyContinue
+          if (-not $blockmap) { throw 'Installer blockmap is missing; refusing to publish an unusable in-app update.' }
+          $manifest = Get-Item -LiteralPath 'release/beta.yml' -ErrorAction SilentlyContinue
+          if (-not $manifest) { throw 'release/beta.yml is missing; refusing to publish an unusable in-app update.' }
           $hash = (Get-FileHash -Path $installer.FullName -Algorithm SHA256).Hash.ToLower()
-          "path=$($installer.FullName)" >> $env:GITHUB_OUTPUT
+          "installer=$($installer.FullName)" >> $env:GITHUB_OUTPUT
+          "blockmap=$($blockmap.FullName)" >> $env:GITHUB_OUTPUT
+          "manifest=$($manifest.FullName)" >> $env:GITHUB_OUTPUT
           "name=$($installer.Name)" >> $env:GITHUB_OUTPUT
           "sha256=$hash" >> $env:GITHUB_OUTPUT
           "SHA256 ($($installer.Name))  $hash" | Out-File -FilePath release/SHA256SUMS.txt -Encoding utf8
 
-      - name: Publish GitHub preview release
+      - name: Publish beta release with updater metadata
         env:
           GH_TOKEN: ${{ github.token }}
-          INSTALLER_PATH: ${{ steps.installer.outputs.path }}
-          INSTALLER_NAME: ${{ steps.installer.outputs.name }}
-          INSTALLER_SHA256: ${{ steps.installer.outputs.sha256 }}
+          VERSION: ${{ steps.version.outputs.version }}
+          INSTALLER_PATH: ${{ steps.assets.outputs.installer }}
+          BLOCKMAP_PATH: ${{ steps.assets.outputs.blockmap }}
+          MANIFEST_PATH: ${{ steps.assets.outputs.manifest }}
+          INSTALLER_NAME: ${{ steps.assets.outputs.name }}
+          INSTALLER_SHA256: ${{ steps.assets.outputs.sha256 }}
         shell: bash
         run: |
-          VERSION=$(node -p "require('./package.json').version")
-          TAG="bipelc-v${VERSION}-preview.2"
+          set -euo pipefail
           NOTES=$(mktemp)
           {
-            echo "Bipelc Cafe Update 16 Windows installer preview."
+            echo "Bipelc Cafe Update 16 — Windows beta"
             echo
+            echo "This beta is delivered through the in-app updater's beta channel."
+            echo
+            echo "- Version: ${VERSION}"
             echo "- Installer: ${INSTALLER_NAME}"
             echo "- SHA-256: ${INSTALLER_SHA256}"
             echo "- Built from commit: ${GITHUB_SHA}"
             echo
-            echo "This preview contains the Update 16 employee finance and payroll changes. Install and validate it before using it with live sales or customer data."
+            echo "Includes the Update 16 employee finance, staff ordering, account ledger, and payroll implementation from the selected feature branch. Validate on a backup before using with live business data."
           } > "$NOTES"
-          gh release create "$TAG" "$INSTALLER_PATH" release/SHA256SUMS.txt \
+          gh release create "$VERSION" "$INSTALLER_PATH" "$BLOCKMAP_PATH" "$MANIFEST_PATH" release/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Bipelc Cafe Update 16 Preview ${VERSION}" \
+            --title "Bipelc Cafe ${VERSION}" \
             --notes-file "$NOTES" \
             --prerelease \
+            --latest=false \
             --target "$GITHUB_SHA"
