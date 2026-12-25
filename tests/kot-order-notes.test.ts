@@ -136,7 +136,9 @@ async function runAsyncTests() {
     ...baseOrder,
     special_instructions: 'Allergic to shellfish',
     items,
-  } as any, { language: 'en' });
+  } as any,
+  { language: 'en' },
+);
   assert.ok(
     htmlWithSpecialInstructions.includes('!! Note: Allergic to shellfish'),
     'generateKotHtml renders bold banner with note',
@@ -154,7 +156,9 @@ async function runAsyncTests() {
     special_instructions: '',
     order_notes: 'Extra spicy',
     items,
-  } as any, { language: 'en' });
+  } as any,
+  { language: 'en' },
+);
   assert.ok(
     htmlWithFallback.includes('!! Note: Extra spicy'),
     'generateKotHtml falls back to order_notes',
@@ -164,7 +168,9 @@ async function runAsyncTests() {
     ...baseOrder,
     special_instructions: '   ',
     items,
-  } as any, { language: 'en' });
+  } as any,
+  { language: 'en' },
+);
   assert.equal(
     htmlBlank.includes('!! Note:'),
     false,
@@ -175,7 +181,9 @@ async function runAsyncTests() {
     ...baseOrder,
     special_instructions: '<script>alert("xss")</script> & "nuts"',
     items,
-  } as any, { language: 'en' });
+  } as any,
+  { language: 'en' },
+);
   assert.ok(
     htmlEscaping.includes(
       '&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt; &amp; &quot;nuts&quot;',
