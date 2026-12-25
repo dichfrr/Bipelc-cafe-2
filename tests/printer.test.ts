@@ -2109,6 +2109,9 @@ console.log(
         warnings,
       );
       const text = Buffer.from(bytes).toString('utf8');
+      if (enc.name === 'compact' && !useUnicode) {
+        console.log('[printer-debug] compact output:', JSON.stringify(text.slice(0, 900)));
+      }
 
       assert(
         `[frontend ${enc.name} unicode=${useUnicode}] preserves item line`,
