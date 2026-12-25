@@ -61,7 +61,7 @@ async function expectNativeSelectTheme(expected: 'light' | 'dark'): Promise<void
     waitUntil: 'domcontentloaded',
   });
   await harness.page.getByRole('button', { name: 'افزودن کالا', exact: true }).click();
-  await harness.page.getByRole('heading', { name: 'Add Product', exact: true }).waitFor({
+  await harness.page.getByRole('heading', { name: 'افزودن کالا', exact: true }).waitFor({
     state: 'visible',
     timeout: 10_000,
   });
