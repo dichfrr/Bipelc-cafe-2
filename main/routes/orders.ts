@@ -6674,21 +6674,16 @@ router.patch(
             .prepare(
               "SELECT COALESCE(SUM(amount_minor), 0) AS total FROM employee_ledger WHERE employee_id = ? AND entry_type = 'payment' AND (reference = ? OR reference LIKE ?)",
             )
-            .get(
-              employeeId,
-              reversalReference,
-              'staff-order-refund:' + orderId + ':%',
-            ) as { total: number };
+            .get(employeeId, reversalReference, 'staff-order-refund:' + orderId + ':%') as {
+              total: number;
+            };
           const currentEmployeeConsumption = Math.max(
             0,
             Number(consumption.total) - Number(priorReversals.total),
           );
           const targetEmployeeConsumption = orderCancelled
             ? 0
-            : Math.max(
-                0,
-                Math.round(total * getCurrencyMinorUnitFactor(currency)),
-              );
+            : Math.max(0, Math.round(total * getCurrencyMinorUnitFactor(currency)));
           const adjustment = currentEmployeeConsumption - targetEmployeeConsumption;
           if (adjustment > 0) {
             db.prepare(
