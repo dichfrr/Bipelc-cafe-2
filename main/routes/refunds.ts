@@ -404,7 +404,10 @@ router.post('/', requirePermission('refunds.initiate'), async (req: Request, res
               'staff-order-cancel:' + orderId,
               'staff-order-refund:' + orderId + ':%',
             ) as { total: number };
-          const refundMinor = Math.max(0, Math.round(Number(refundResult.refund?.amount_cents) || 0));
+          const refundMinor = Math.max(
+            0,
+            Math.round(Number(refundResult.refund?.amount_cents) || 0),
+          );
           const outstandingStaffConsumption = Math.max(
             0,
             Number(consumed.total) - Number(reversed.total),
