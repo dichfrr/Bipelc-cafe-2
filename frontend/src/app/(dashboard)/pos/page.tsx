@@ -276,6 +276,14 @@ const parsePrepaidPaymentRequest = (serialized: string): PrepaidPaymentRequest |
   }
 };
 
+type StaffOrderEmployee = {
+  id: string;
+  first_name: string;
+  last_name: string;
+  display_name: string | null;
+  employee_number: string;
+};
+
 export default function POSPage() {
   const { currentTenant, user, token } = useAuthStore();
   const isRestaurant = (currentTenant?.business_type ?? 'restaurant') === 'restaurant';
@@ -316,7 +324,24 @@ export default function POSPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [tables, setTables] = useState<Table[]>([]);
+  const [staffEmployees, setStaffEmployees] = useState<StaffOrderEmployee[]>([]);
+  const [staffOrderEmployeeId, setStaffOrderEmployeeId] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    api
+      .get('/employee-finance/ordering-employees')
+      .then((response) => {
+        if (active) setStaffEmployees((response.data.employees || []) as StaffOrderEmployee[]);
+      })
+      .catch(() => {
+        if (active) setStaffEmployees([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const [search, setSearch] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [mobileCartOpen, setMobileCartOpen] = useState(false);
@@ -2146,8 +2171,14 @@ export default function POSPage() {
       orderItems,
     );
 
-  const buildCurrentCartFingerprint = (orderItems = cart.items.map(cartItemToOrderItem)) =>
-    buildCartFingerprint(cart, orderItems);
+  const buildCurrentCartFingerprint = (orderItems = cart.items.map(cartItemToOrderItem)) => {
+    const fingerprint = buildCartFingerprint(cart, orderItems);
+    if (!staffOrderEmployeeId) return fingerprint;
+    return JSON.stringify({
+      ...(JSON.parse(fingerprint) as Record<string, unknown>),
+      employee_id: staffOrderEmployeeId,
+    });
+  };
 
   const handlePlaceOrder = async () => {
     if (!validateOrderPreflight()) return;
@@ -2299,6 +2330,7 @@ export default function POSPage() {
           ? parseStoredAttemptScheduledFor(priorOrderAttempt.fingerprint)
           : undefined;
         const orderPayload = {
+          employee_id: staffOrderEmployeeId || undefined,
           table_id: cart.tableId,
           customer_id: cart.customerId,
           type: cart.orderType,
@@ -2661,6 +2693,7 @@ export default function POSPage() {
       if (!savePostpaidAttempt(attempt, originUserId)) throw new OrderAttemptStorageError();
 
       const orderPayload = {
+        employee_id: staffOrderEmployeeId || undefined,
         type: cart.orderType,
         table_id: cart.orderType === 'dine_in' ? cart.tableId : undefined,
         customer_id: cart.customerId || undefined,
@@ -3883,6 +3916,9 @@ export default function POSPage() {
 
   const cartPanelProps = {
     tables,
+    staffEmployees,
+    staffOrderEmployeeId,
+    onStaffOrderEmployeeChange: setStaffOrderEmployeeId,
     currency,
     submitting,
     onPlaceOrder: handlePlaceOrder,
