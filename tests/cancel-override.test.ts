@@ -320,7 +320,11 @@ async function main() {
         END), 0) AS total
         FROM employee_ledger WHERE employee_id = ?
       `).get(employeeId) as any;
-      assertEqual(balance.total, 0, 'cancelled staff order no longer contributes to employee debt');
+      assertEqual(
+        balance.total,
+        0,
+        'cancelled staff order no longer contributes to employee debt',
+      );
       const reversal = db.prepare(`
         SELECT COUNT(*) AS count, COALESCE(SUM(amount_minor), 0) AS total
         FROM employee_ledger
@@ -372,7 +376,11 @@ async function main() {
           ELSE -amount_minor
         END), 0) AS total FROM employee_ledger WHERE employee_id = ?
       `).get(employeeId) as any;
-      assertEqual(partialBalance.total, 10000, 'partial item cancellation reduces staff debt proportionally');
+      assertEqual(
+        partialBalance.total,
+        10000,
+        'partial item cancellation reduces staff debt proportionally',
+      );
       const finalItemCancel = await request(
         baseUrl,
         `/api/orders/${partialOrder.id}/items/${partialItems[1].id}/cancel`,
@@ -389,7 +397,11 @@ async function main() {
           ELSE -amount_minor
         END), 0) AS total FROM employee_ledger WHERE employee_id = ?
       `).get(employeeId) as any;
-      assertEqual(finalBalance.total, 0, 'cancelling the final item clears the staff receivable');
+      assertEqual(
+        finalBalance.total,
+        0,
+        'cancelling the final item clears the staff receivable',
+      );
 
       const retry = await request(baseUrl, `/api/orders/${staffOrder.id}/status`, {
         method: 'PATCH',
