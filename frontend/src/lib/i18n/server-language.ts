@@ -147,8 +147,10 @@ export function useSyncServerLanguage(infoPath = '/api/kds/info'): void {
     let cancelled = false;
     fetchServerInfo('', 1500, infoPath).then((info) => {
       if (cancelled) return;
-      // Keep the existing tenant language when metadata is unavailable.
-      if (info.language) setLanguage(info.language);
+      // Tenant metadata must not switch the Persian-only application interface.
+      // The store's language remains Persian; print policies can still select
+      // their own explicit language independently.
+      setLanguage('fa');
       applyServerThemeInfo(info.themeMode, infoPath, info.reachable);
     });
     return () => {

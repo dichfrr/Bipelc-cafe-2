@@ -25,6 +25,11 @@ import {
 import { matchSupportedPrinterProfile } from '../main/printers/profiles';
 import { getCountryByCode, getCurrencySymbol } from '../main/countries';
 import { GENERIC_THERMAL_CAPABILITIES } from '../shared/print/thermal-capabilities';
+import { usePosSettingsStore } from '../frontend/src/store/pos-settings';
+
+// These printer regression fixtures assert English labels; choose that print
+// language explicitly rather than depending on the application's Persian default.
+usePosSettingsStore.setState({ language: 'en' });
 
 const ESC = 0x1b;
 const GS = 0x1d;

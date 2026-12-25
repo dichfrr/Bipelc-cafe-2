@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { IntlProvider } from 'use-intl';
 import { usePosSettingsStore } from '@/store/pos-settings';
-import { getCachedMessages } from '@/lib/i18n/loader';
+import { LANGUAGES, type Language } from '@/lib/i18n/languages';
+import { getCachedMessages, loadLocaleMessages } from '@/lib/i18n/loader';
 
-/** Wraps the application in use-intl with the bundled Persian message catalog. */
+/** Wraps the application in use-intl with the active locale's bundled messages. */
 
 /** Error handler for IntlProvider suppressing ENVIRONMENT_FALLBACK warnings. */
 export function handleI18nError(error: { code?: string; message?: string } | Error) {
@@ -22,19 +23,32 @@ export function getDefaultTimeZone(): string {
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const language = usePosSettingsStore((s) => s.language);
+  const activeLanguage: Language = LANGUAGES[language] ? language : 'fa';
+  const [, setMessagesVersion] = useState(0);
 
-  // Keep persisted settings and older server responses from selecting another UI language.
+  // Load a locale on demand for isolated print/SSR flows; the application store
+  // defaults and migrates to Persian, while explicit renderer contexts may use
+  // another bundled locale without changing the app's interface language.
   useEffect(() => {
-    if (language !== 'fa') {
-      usePosSettingsStore.setState({ language: 'fa' });
-    }
-  }, [language]);
+    let cancelled = false;
+    loadLocaleMessages(activeLanguage)
+      .then(() => {
+        if (!cancelled) setMessagesVersion((version) => version + 1);
+      })
+      .catch((error: unknown) => {
+        console.error(`[i18n] Failed to load messages for "${activeLanguage}".`, error);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeLanguage]);
 
-  const messages = getCachedMessages('fa') ?? {};
+  const config = LANGUAGES[activeLanguage];
+  const messages = getCachedMessages(activeLanguage) ?? getCachedMessages('fa') ?? {};
 
   return (
     <IntlProvider
-      locale="fa-IR"
+      locale={config.locale}
       messages={messages}
       timeZone={getDefaultTimeZone()}
       onError={handleI18nError}

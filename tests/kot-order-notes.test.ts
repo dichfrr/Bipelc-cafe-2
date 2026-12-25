@@ -136,7 +136,7 @@ async function runAsyncTests() {
     ...baseOrder,
     special_instructions: 'Allergic to shellfish',
     items,
-  } as any);
+  } as any, { language: 'en' });
   assert.ok(
     htmlWithSpecialInstructions.includes('!! Note: Allergic to shellfish'),
     'generateKotHtml renders bold banner with note',
@@ -154,7 +154,7 @@ async function runAsyncTests() {
     special_instructions: '',
     order_notes: 'Extra spicy',
     items,
-  } as any);
+  } as any, { language: 'en' });
   assert.ok(
     htmlWithFallback.includes('!! Note: Extra spicy'),
     'generateKotHtml falls back to order_notes',
@@ -164,7 +164,7 @@ async function runAsyncTests() {
     ...baseOrder,
     special_instructions: '   ',
     items,
-  } as any);
+  } as any, { language: 'en' });
   assert.equal(
     htmlBlank.includes('!! Note:'),
     false,
@@ -504,7 +504,7 @@ async function runAsyncTests() {
   }
 
   // Verify generateKotHtml sets explicit line-height on .kot-container and separates comment block
-  const htmlLongItem = frontend.kotWebPrint.generateKotHtml(longItemOrder as any);
+  const htmlLongItem = frontend.kotWebPrint.generateKotHtml(longItemOrder as any, { language: 'en' });
   assert.ok(
     htmlLongItem.includes('line-height:1.4;'),
     'generateKotHtml includes explicit line-height:1.4 on .kot-container',
@@ -560,11 +560,11 @@ async function runAsyncTests() {
 
   const kotHtmlOn = frontend.kotWebPrint.generateKotHtml(
     { ...baseOrder, order_number: 'ORD-0042', items } as any,
-    { showLargeOrderNumber: true },
+    { language: 'en', showLargeOrderNumber: true },
   );
   const kotHtmlOff = frontend.kotWebPrint.generateKotHtml(
     { ...baseOrder, order_number: 'ORD-0042', items } as any,
-    { showLargeOrderNumber: false },
+    { language: 'en', showLargeOrderNumber: false },
   );
   assert.ok(
     kotHtmlOn.includes('class="kot-order-banner"') && kotHtmlOn.includes('>#ORD-0042</div>'),

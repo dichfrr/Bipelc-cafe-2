@@ -29,8 +29,11 @@ import {
 import { displayCellWidth, graphemeSegments } from '../shared/print/width';
 import { validateCustomerAddress } from '../main/routes/orders-validation';
 import { measureEscPos, loadFrontendPrintModules } from './helpers/receipt-column-measure';
+import { usePosSettingsStore } from '../frontend/src/store/pos-settings';
 
 const fe = loadFrontendPrintModules();
+// This suite's receipt assertions use English fixture labels, not the UI default.
+usePosSettingsStore.setState({ language: 'en' });
 
 const GOLDEN_PATH = path.join(__dirname, 'fixtures/delivery-slip/golden-delivery-slip-v1.txt');
 const GOLDEN_HEADER = [
