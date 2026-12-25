@@ -329,6 +329,68 @@ async function main() {
       `).get(employeeId, 'staff-order-cancel:' + String(staffOrder.id)) as any;
       assertEqual(reversal.count, 1, 'cancellation writes exactly one reversal ledger entry');
       assertEqual(reversal.total, 10000, 'reversal equals the original staff consumption');
+
+      // A single-item cancellation must reduce the receivable without cancelling
+      // the remaining order; cancelling the final item must clear it completely.
+      db.prepare(`
+        INSERT INTO orders (
+          order_number, employee_id, type, status, subtotal, total, created_at, updated_at
+        ) VALUES ('ORD-STAFF-PARTIAL', ?, 'takeaway', 'pending', 200, 200, ?, ?)
+      `).run(employeeId, now(), now());
+      const partialOrder = db.prepare(
+        "SELECT id FROM orders WHERE order_number = 'ORD-STAFF-PARTIAL'",
+      ).get() as any;
+      const insertStaffItem = db.prepare(`
+        INSERT INTO order_items (
+          order_id, product_id, product_name, unit_price, quantity, subtotal,
+          tax_amount, total, status, created_at, updated_at
+        ) VALUES (?, 'prod-test', 'Test Item', 100, 1, 100, 0, 100, 'pending', ?, ?)
+      `);
+      insertStaffItem.run(partialOrder.id, now(), now());
+      insertStaffItem.run(partialOrder.id, now(), now());
+      db.prepare(`
+        INSERT INTO employee_ledger (
+          id, employee_id, entry_type, amount_minor, note, reference, created_by, created_at
+        ) VALUES ('staff-consumption-partial-test', ?, 'consumption', 20000, 'Staff POS order', ?, ?, ?)
+      `).run(employeeId, String(partialOrder.id), managerUserId, now());
+      const partialItems = db.prepare(
+        'SELECT id FROM order_items WHERE order_id = ? ORDER BY id ASC',
+      ).all(partialOrder.id) as any[];
+      const firstItemCancel = await request(
+        baseUrl,
+        `/api/orders/${partialOrder.id}/items/${partialItems[0].id}/cancel`,
+        {
+          method: 'PATCH',
+          headers: { Authorization: authHeader },
+          body: JSON.stringify({ reason: 'Partial cancellation regression' }),
+        },
+      );
+      assertEqual(firstItemCancel.status, 200, 'partial staff-order item cancellation succeeds');
+      const partialBalance = db.prepare(`
+        SELECT COALESCE(SUM(CASE
+          WHEN entry_type IN ('consumption', 'debit', 'adjustment_debit') THEN amount_minor
+          ELSE -amount_minor
+        END), 0) AS total FROM employee_ledger WHERE employee_id = ?
+      `).get(employeeId) as any;
+      assertEqual(partialBalance.total, 10000, 'partial item cancellation reduces staff debt proportionally');
+      const finalItemCancel = await request(
+        baseUrl,
+        `/api/orders/${partialOrder.id}/items/${partialItems[1].id}/cancel`,
+        {
+          method: 'PATCH',
+          headers: { Authorization: authHeader },
+          body: JSON.stringify({ reason: 'Final item cancellation regression' }),
+        },
+      );
+      assertEqual(finalItemCancel.status, 200, 'cancelling the final staff-order item succeeds');
+      const finalBalance = db.prepare(`
+        SELECT COALESCE(SUM(CASE
+          WHEN entry_type IN ('consumption', 'debit', 'adjustment_debit') THEN amount_minor
+          ELSE -amount_minor
+        END), 0) AS total FROM employee_ledger WHERE employee_id = ?
+      `).get(employeeId) as any;
+      assertEqual(finalBalance.total, 0, 'cancelling the final item clears the staff receivable');
+
       const retry = await request(baseUrl, `/api/orders/${staffOrder.id}/status`, {
         method: 'PATCH',
         headers: { Authorization: authHeader },
