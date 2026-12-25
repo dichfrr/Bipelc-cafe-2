@@ -4157,7 +4157,7 @@ router.patch(
                   randomUUID(),
                   staffOrder.employee_id,
                   Number(consumption.total),
-                  'Reversal for cancelled staff order ' + String(orderNumber || req.params.id),
+                  'Reversal for cancelled staff order ' + String(req.params.id),
                   reversalReference,
                   authUser.userId,
                   nowStr,
