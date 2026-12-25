@@ -167,14 +167,21 @@ export default function EmployeesPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {canWrite && <Link href="/employees/finance" className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-foreground">مالی و حقوق پرسنل</Link>}
           {canWrite && (
-          <button
-            onClick={startCreate}
-            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
-          >
-            {tr('Add employee', 'افزودن کارمند')}
-          </button>
+            <Link
+              href="/employees/finance"
+              className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-foreground"
+            >
+              مالی و حقوق پرسنل
+            </Link>
+          )}
+          {canWrite && (
+            <button
+              onClick={startCreate}
+              className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+            >
+              {tr('Add employee', 'افزودن کارمند')}
+            </button>
           )}
         </div>
       </div>

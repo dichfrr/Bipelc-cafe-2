@@ -1174,7 +1174,10 @@ export default function CartPanel({
         )}
         {!existingOrder && staffEmployees.length > 0 && (
           <div className="mb-2 rounded-lg border border-border p-2">
-            <label htmlFor="pos-staff-order" className="mb-1 block text-xs font-medium text-muted-foreground">
+            <label
+              htmlFor="pos-staff-order"
+              className="mb-1 block text-xs font-medium text-muted-foreground"
+            >
               ثبت سفارش برای پرسنل
             </label>
             <select
@@ -1187,7 +1190,9 @@ export default function CartPanel({
               <option value="">سفارش عادی</option>
               {staffEmployees.map((employee) => (
                 <option key={employee.id} value={employee.id}>
-                  {employee.display_name || [employee.first_name, employee.last_name].filter(Boolean).join(' ')} — {employee.employee_number}
+                  {employee.display_name ||
+                    [employee.first_name, employee.last_name].filter(Boolean).join(' ')}{' '}
+                  — {employee.employee_number}
                 </option>
               ))}
             </select>

@@ -329,16 +329,18 @@ export default function POSPage() {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
-    api.get('/employee-finance/ordering-employees')
+    api
+      .get('/employee-finance/ordering-employees')
       .then((response) => {
         if (active) setStaffEmployees((response.data.employees || []) as StaffOrderEmployee[]);
       })
       .catch(() => {
         if (active) setStaffEmployees([]);
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
-
 
   const [search, setSearch] = useState('');
   const [submitting, setSubmitting] = useState(false);
