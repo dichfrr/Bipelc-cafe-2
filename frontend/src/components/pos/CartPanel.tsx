@@ -600,7 +600,10 @@ export default function CartPanel({
             )}
             {staffOrderEmployeeId && tenantCan(currentTenant, 'staff.privileged.manage') && (
               <div className="space-y-1 px-1">
-                <label htmlFor="staff-order-override-reason" className="block text-[11px] font-medium text-muted-foreground">
+                <label
+                  htmlFor="staff-order-override-reason"
+                  className="block text-[11px] font-medium text-muted-foreground"
+                >
                   {currentTenant?.language === 'fa'
                     ? 'دلیل عبور مدیر از سقف (فقط در صورت نیاز)'
                     : 'Manager limit-override reason (only if needed)'}
@@ -611,7 +614,11 @@ export default function CartPanel({
                   maxLength={500}
                   value={staffOrderOverrideReason}
                   onChange={(event) => onStaffOrderOverrideReasonChange?.(event.target.value)}
-                  placeholder={currentTenant?.language === 'fa' ? 'حداقل ۱۰ نویسه؛ فقط برای عبور از محدودیت' : 'At least 10 characters; only used if a limit is exceeded'}
+                  placeholder={
+                    currentTenant?.language === 'fa'
+                      ? 'حداقل ۱۰ نویسه؛ فقط برای عبور از محدودیت'
+                      : 'At least 10 characters; only used if a limit is exceeded'
+                  }
                   className="w-full rounded-md border border-border bg-background px-2.5 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-brand/30"
                   data-testid="staff-order-override-reason"
                 />
