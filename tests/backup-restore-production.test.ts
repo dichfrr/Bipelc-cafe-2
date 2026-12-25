@@ -1560,8 +1560,8 @@ async function run() {
     initDatabase();
     assert.equal(
       getCurrentSchemaVersion(),
-      127,
-      'interrupted v114 replacement recovered and migrated to v127',
+      128,
+      'interrupted v114 replacement recovered and migrated to the current schema',
     );
     assert.equal(
       fs.existsSync(journalPath),
