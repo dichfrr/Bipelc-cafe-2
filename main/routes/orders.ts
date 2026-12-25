@@ -6675,8 +6675,8 @@ router.patch(
               "SELECT COALESCE(SUM(amount_minor), 0) AS total FROM employee_ledger WHERE employee_id = ? AND entry_type = 'payment' AND (reference = ? OR reference LIKE ?)",
             )
             .get(employeeId, reversalReference, 'staff-order-refund:' + orderId + ':%') as {
-              total: number;
-            };
+            total: number;
+          };
           const currentEmployeeConsumption = Math.max(
             0,
             Number(consumption.total) - Number(priorReversals.total),
