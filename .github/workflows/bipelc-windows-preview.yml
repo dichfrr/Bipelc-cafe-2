@@ -80,7 +80,7 @@ jobs:
         shell: bash
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          TAG="bipelc-v${VERSION}-preview.1"
+          TAG="bipelc-v${VERSION}-preview.2"
           NOTES=$(mktemp)
           {
             echo "Bipelc Cafe Update 16 Windows installer preview."
