@@ -55,7 +55,8 @@ function employeeBalance(employeeId: string): number {
 
 // Monetary values are integer minor units in the tenant currency.
 router.get('/ordering-employees', requirePermission('orders.create'), (_req, res) => {
-  const employees = getDatabase()
+  const db = getDatabase();
+  const employees = db
     .prepare(`
         SELECT e.id, e.first_name, e.last_name, e.display_name, e.employee_number
         FROM employees e
@@ -65,8 +66,25 @@ router.get('/ordering-employees', requirePermission('orders.create'), (_req, res
           AND p.enabled = 1
         ORDER BY e.last_name, e.first_name
       `)
-    .all();
-  res.json({ employees });
+    .all() as Array<{
+    id: string;
+    first_name: string;
+    last_name: string;
+    display_name: string | null;
+    employee_number: string;
+  }>;
+  const prices = db.prepare(`
+    SELECT product_id, price_minor, is_free
+    FROM employee_product_prices
+    WHERE employee_id = ?
+    ORDER BY product_id
+  `);
+  res.json({
+    employees: employees.map((employee) => ({
+      ...employee,
+      product_prices: prices.all(employee.id),
+    })),
+  });
 });
 
 router.get('/:employeeId', requirePermission('staff.view'), (req, res) => {
