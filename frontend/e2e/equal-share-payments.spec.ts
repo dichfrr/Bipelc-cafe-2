@@ -977,9 +977,7 @@ test.describe('equal share payments', () => {
     await page.getByRole('button', { name: /^Pay / }).click();
     await page.getByRole('button', { name: 'Pay', exact: true }).click();
     await expect(
-      page
-        .getByRole('alert')
-        .filter({ hasText: UNKNOWN_PAYMENT_OUTCOME }),
+      page.getByRole('alert').filter({ hasText: UNKNOWN_PAYMENT_OUTCOME }),
     ).toBeVisible();
 
     // Nothing advanced: same amount, same count, same application.
@@ -1040,9 +1038,7 @@ test.describe('equal share payments', () => {
     await page.getByRole('button', { name: /^Pay / }).click();
     await page.getByRole('button', { name: 'Pay', exact: true }).click();
     await expect(
-      page
-        .getByRole('alert')
-        .filter({ hasText: UNKNOWN_PAYMENT_OUTCOME }),
+      page.getByRole('alert').filter({ hasText: UNKNOWN_PAYMENT_OUTCOME }),
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Close' })).toBeDisabled();
 
