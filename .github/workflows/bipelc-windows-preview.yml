@@ -6,8 +6,11 @@ on:
       source_ref:
         description: Branch or commit to build
         required: true
-        default: bipelc/iran-cafe-foundation
+        default: feature/update-16-staff-management
         type: string
+  push:
+    branches:
+      - feature/update-16-staff-management
 
 permissions:
   contents: write
@@ -25,7 +28,7 @@ jobs:
       - name: Check out selected source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.source_ref }}
+          ref: ${{ inputs.source_ref || github.sha }}
 
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -80,17 +83,17 @@ jobs:
           TAG="bipelc-v${VERSION}-preview.1"
           NOTES=$(mktemp)
           {
-            echo "Windows desktop preview build for Bipelc."
+            echo "Bipelc Cafe Update 16 Windows installer preview."
             echo
             echo "- Installer: ${INSTALLER_NAME}"
             echo "- SHA-256: ${INSTALLER_SHA256}"
             echo "- Built from commit: ${GITHUB_SHA}"
             echo
-            echo "This is an upstream FloCafe-based preview, not yet a customized production release for the Bipelc café. Review and test it before using it with real sales or customer data."
+            echo "This preview contains the Update 16 employee finance and payroll changes. Install and validate it before using it with live sales or customer data."
           } > "$NOTES"
           gh release create "$TAG" "$INSTALLER_PATH" release/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Bipelc Windows Preview ${VERSION}" \
+            --title "Bipelc Cafe Update 16 Preview ${VERSION}" \
             --notes-file "$NOTES" \
             --prerelease \
             --target "$GITHUB_SHA"
