@@ -39,6 +39,7 @@ import {
 } from './helpers/legacy-thermal-oracle';
 import { printLabel } from '../main/print/print-labels.generated';
 import { displayCellWidth } from '../shared/print/width';
+import { usePosSettingsStore } from '../frontend/src/store/pos-settings';
 import {
   buildBillPrintContext,
   buildBillPrintData,
@@ -51,6 +52,8 @@ import {
   resolveReceiptLanguages,
   validateMerchantTemplate,
 } from '../shared/print';
+
+usePosSettingsStore.setState({ language: 'en' });
 
 // ---------------------------------------------------------------------------
 // Shared width ladder
