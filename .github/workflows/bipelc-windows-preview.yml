@@ -67,6 +67,21 @@ jobs:
       - name: Compile Electron main process
         run: npm run build
 
+      - name: Set beta updater channel
+        shell: bash
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const file = 'package.json';
+          const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
+          if (!pkg.build || !pkg.build.publish) {
+            throw new Error('package.json build.publish configuration is missing');
+          }
+          pkg.build.publish.channel = 'beta';
+          fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + '\\n');
+          console.log('Configured electron-builder publish channel: beta');
+          NODE
+
       - name: Package Windows installer and beta updater metadata
         run: npx electron-builder --win nsis --x64 --publish never
         env:
