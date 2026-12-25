@@ -222,6 +222,9 @@ router.post('/:employeeId/ledger', WRITE, (req, res) => {
 
   const note = typeof body.note === 'string' ? body.note.trim().slice(0, 500) : '';
   const reference = typeof body.reference === 'string' ? body.reference.trim().slice(0, 120) : null;
+  if (reference?.startsWith('staff-order-cancel:')) {
+    return fail(res, 400, 'This ledger reference is reserved for automatic order reversals');
+  }
   const db = getDatabase();
   const id = randomUUID();
   const timestamp = now();
