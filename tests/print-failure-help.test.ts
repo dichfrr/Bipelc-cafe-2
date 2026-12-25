@@ -115,6 +115,7 @@ const SNMP_HINT_FA =
   'ویندوز این چاپگر را آفلاین نشان می‌دهد چون به SNMP پاسخ نمی‌دهد. Properties چاپگر > Ports > Configure Port را باز کنید، گزینه «SNMP Status Enabled» را بردارید و OK را بزنید.';
 const DRIVER_ERROR_HINT_FA =
   'درایور چاپ داده خام را نپذیرفت. در ویندوز درایور این چاپگر را روی «Generic / Text Only» بگذارید.';
+const COVER_OPEN_HINT_FA = 'درب چاپگر را ببندید و دوباره چاپ کنید.';
 assertEqualOrThrow(
   printFailureHint({ failureClass: 'offline', platform: 'win32', detail: SNMP_DETAIL }, t),
   FIX.cause.queue_offline_snmp,
