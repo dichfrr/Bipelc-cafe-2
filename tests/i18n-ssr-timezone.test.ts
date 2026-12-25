@@ -95,7 +95,8 @@ async function renderScreenshotsWithPlaywright(
   } catch (err: any) {
     if (process.env.REQUIRE_VISUAL_EVIDENCE === '1') throw err;
     // Non-fatal if headless browser cannot be spawned in restricted CI/sandbox
-    console.log(`  ℹ Screenshot generation skipped (${err?.message?.split('\n')[0] || 'browser unavailable'})`);
+    const reason = err?.message?.split('\n')[0] || 'browser unavailable';
+    console.log(`  ℹ Screenshot generation skipped (${reason})`);
   } finally {
     if (browser) await browser.close().catch(() => undefined);
   }
@@ -368,7 +369,10 @@ async function run(): Promise<void> {
 
   await renderScreenshotsWithPlaywright(screenshotTasks);
 
-  console.log(`\n✅ All ${generatedArtifacts.length} evidence artifacts generated in ${EVIDENCE_DIR}`);
+  console.log(
+    `\n✅ All ${generatedArtifacts.length} evidence artifacts generated in`,
+    EVIDENCE_DIR,
+  );
 }
 
 run().catch((err) => {
