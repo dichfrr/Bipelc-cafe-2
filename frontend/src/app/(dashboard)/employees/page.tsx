@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import api from '@/lib/api';
 import { useAuthStore } from '@/store/auth';
 import { tenantCan } from '@/lib/permissions';
@@ -166,7 +167,7 @@ export default function EmployeesPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {canWrite && <a href="/employees/finance" className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-foreground">مالی و حقوق پرسنل</a>}
+          {canWrite && <Link href="/employees/finance" className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-foreground">مالی و حقوق پرسنل</Link>}
           {canWrite && (
           <button
             onClick={startCreate}
