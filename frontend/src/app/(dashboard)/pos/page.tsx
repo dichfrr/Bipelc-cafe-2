@@ -282,6 +282,7 @@ type StaffOrderEmployee = {
   last_name: string;
   display_name: string | null;
   employee_number: string;
+  product_prices?: Array<{ product_id: string; price_minor: number; is_free: number }>;
 };
 
 export default function POSPage() {
