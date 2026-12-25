@@ -827,7 +827,10 @@ esac
     'installed-artifact-matrix',
     'matrix-not-run-boundary',
   ]);
-  assert.equal(candidateEvidenceJob.if, "always() && github.repository == 'FreeOpenSourcePOS/FloCafe' && needs.verify-candidate.result == 'success'");
+  assert.equal(
+    candidateEvidenceJob.if,
+    "always() && github.repository == 'FreeOpenSourcePOS/FloCafe' && needs.verify-candidate.result == 'success'",
+  );
   const candidateEvidenceUpload = findStep(
     candidateEvidenceJob,
     'Retain sanitized evidence for 90 days',
@@ -871,7 +874,10 @@ esac
   assert.equal(safeCandidateVerification.status, 0, safeCandidateVerification.stderr);
   assert.doesNotMatch(safeCandidateVerification.stderr, /injected/);
   const candidateMatrixJob = candidateWorkflow.jobs['installed-artifact-matrix'];
-  assert.equal(candidateMatrixJob.if, "github.repository == 'FreeOpenSourcePOS/FloCafe' && inputs.run_installed_matrix == true");
+  assert.equal(
+    candidateMatrixJob.if,
+    "github.repository == 'FreeOpenSourcePOS/FloCafe' && inputs.run_installed_matrix == true",
+  );
   assert.equal(
     candidateWorkflow.jobs['matrix-not-run-boundary'].if,
     "github.repository == 'FreeOpenSourcePOS/FloCafe' && inputs.run_installed_matrix != true",
