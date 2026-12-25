@@ -11,7 +11,10 @@ type Finance = {
   ledger: Array<{ id: string; entry_type: string; amount_minor: number; note: string | null; created_at: string }>;
   payroll: Array<{ id: string; period: string; net_salary_minor: number; status: string }>;
   balance: { balance_minor: number };
+  prices: Array<{ product_id: string; price_minor: number; is_free: number }>;
 };
+
+type Product = { id: string; name: string; sku?: string | null };
 type ProductOption = { id: string; name: string };
 type EmployeePriceDraft = { price_minor: string; is_free: boolean };
 
@@ -20,6 +23,10 @@ const labelClass = 'mb-1 block text-sm font-medium text-foreground';
 
 export default function EmployeeFinancePage() {
   const [employees, setEmployees] = useState<Employee[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [selectedProductId, setSelectedProductId] = useState('');
+  const [employeePriceMinor, setEmployeePriceMinor] = useState('');
+  const [employeePriceFree, setEmployeePriceFree] = useState(false);
   const [products, setProducts] = useState<ProductOption[]>([]);
   const [employeeId, setEmployeeId] = useState('');
   const [data, setData] = useState<Finance | null>(null);
@@ -73,6 +80,18 @@ export default function EmployeeFinancePage() {
       })
       .catch(() => {
         if (active) toast.error('بارگذاری فهرست کارکنان انجام نشد');
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    api.get('/products?active=1')
+      .then((response) => {
+        if (active) setProducts((response.data.products || []) as Product[]);
+      })
+      .catch(() => {
+        if (active) toast.error('بارگذاری فهرست محصولات انجام نشد');
       });
     return () => { active = false; };
   }, []);
@@ -150,6 +169,39 @@ export default function EmployeeFinancePage() {
       toast.error((error as { response?: { data?: { error?: string } } })?.response?.data?.error || 'حذف قیمت اختصاصی انجام نشد');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const saveEmployeePrice = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!employeeId || !selectedProductId) return;
+    setSaving(true);
+    try {
+      await api.put('/employee-finance/' + employeeId + '/prices/' + selectedProductId, {
+        price_minor: employeePriceFree ? 0 : Number(employeePriceMinor),
+        is_free: employeePriceFree,
+      });
+      toast.success('قیمت ویژه پرسنل ذخیره شد');
+      setEmployeePriceMinor('');
+      setEmployeePriceFree(false);
+      await refreshFinance();
+    } catch (error: unknown) {
+      toast.error(
+        (error as { response?: { data?: { error?: string } } })?.response?.data?.error ||
+          'ذخیره قیمت ویژه انجام نشد',
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const removeEmployeePrice = async (productId: string) => {
+    try {
+      await api.delete('/employee-finance/' + employeeId + '/prices/' + productId);
+      toast.success('قیمت ویژه حذف شد');
+      await refreshFinance();
+    } catch {
+      toast.error('حذف قیمت ویژه انجام نشد');
     }
   };
 
@@ -277,6 +329,84 @@ export default function EmployeeFinancePage() {
               );
             })}
             {products.length === 0 && <p className="text-sm text-muted-foreground">محصول فعالی برای تنظیم قیمت وجود ندارد.</p>}
+          </div>
+        </section>
+        <section className="rounded-xl border border-border bg-card p-4 space-y-3">
+          <h2 className="font-semibold">قیمت ویژه محصولات برای پرسنل</h2>
+          <p className="text-xs text-muted-foreground">
+            این قیمت فقط هنگام ثبت سفارش برای همین کارمند در صندوق اعمال می‌شود.
+            مبلغ را به کوچک‌ترین واحد پول فروشگاه وارد کنید.
+          </p>
+          <form onSubmit={saveEmployeePrice} className="grid gap-3 md:grid-cols-3">
+            <label>
+              <span className={labelClass}>محصول</span>
+              <select
+                required
+                className={inputClass}
+                value={selectedProductId}
+                onChange={(event) => setSelectedProductId(event.target.value)}
+              >
+                <option value="">انتخاب محصول</option>
+                {products.map((product) => (
+                  <option key={product.id} value={product.id}>
+                    {product.name}{product.sku ? ' — ' + product.sku : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span className={labelClass}>قیمت ویژه</span>
+              <input
+                type="number"
+                min="0"
+                required={!employeePriceFree}
+                disabled={employeePriceFree}
+                className={inputClass}
+                value={employeePriceMinor}
+                onChange={(event) => setEmployeePriceMinor(event.target.value)}
+              />
+            </label>
+            <div className="flex items-end gap-3">
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={employeePriceFree}
+                  onChange={(event) => setEmployeePriceFree(event.target.checked)}
+                />
+                رایگان
+              </label>
+              <button
+                disabled={saving || !selectedProductId || (!employeePriceFree && !employeePriceMinor)}
+                className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
+              >
+                ذخیره قیمت
+              </button>
+            </div>
+          </form>
+          <div className="space-y-2">
+            {data?.prices.map((price) => {
+              const product = products.find((item) => item.id === price.product_id);
+              return (
+                <div
+                  key={price.product_id}
+                  className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-2 text-sm"
+                >
+                  <span>
+                    {product?.name || price.product_id}
+                    <span className="ms-2 text-muted-foreground">
+                      {price.is_free ? 'رایگان' : moneyLabel(price.price_minor)}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void removeEmployeePrice(price.product_id)}
+                    className="rounded-lg border border-border px-3 py-1.5"
+                  >
+                    حذف
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </section>
         <section className="rounded-xl border border-border bg-card p-4 space-y-3">
