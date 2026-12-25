@@ -78,6 +78,7 @@ Procedures for people with release credentials.
 | [releases.md](maintainers/releases.md) | Channels, promotion, artifact naming, and the manual pre-release checks. |
 | [mac-app-store.md](maintainers/mac-app-store.md) | The Mac App Store workflow, its secrets, and its release notes. |
 | [upgrade-testing.md](maintainers/upgrade-testing.md) | What an upgrade test proves, and the platforms CI cannot cover. |
+| [bipelc-updates.md](bipelc-updates.md) | The Bipelc Cafe desktop updater, Windows update flow, and release verification. |
 
 ## Architecture decisions
 
