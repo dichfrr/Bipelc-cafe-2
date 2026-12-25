@@ -389,9 +389,8 @@ export default function CartPanel({
   );
   const currencyFractionDigits = getCurrencyFractionDigits(currentTenant?.currency || '');
   const cartUnitPrice = (item: CartItem) => {
-    const employeePrice = !item.price_override
-      ? staffProductPrices.get(item.product.id)
-      : undefined;
+    const employeePrice =
+      item.price_override == null ? staffProductPrices.get(item.product.id) : undefined;
     if (employeePrice) {
       return employeePrice.is_free
         ? 0
