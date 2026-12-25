@@ -247,7 +247,10 @@ router.post('/:employeeId/ledger', WRITE, (req, res) => {
               SELECT SUM(r.amount_minor) FROM employee_ledger r
               WHERE r.employee_id = l.employee_id
                 AND r.entry_type = 'payment'
-                AND r.reference = 'staff-order-cancel:' || l.reference
+                AND (
+                  r.reference = 'staff-order-cancel:' || l.reference
+                  OR r.reference LIKE 'staff-order-refund:' || l.reference || ':%'
+                )
             ), 0)), 0) AS total
             FROM employee_ledger l
             WHERE l.employee_id = ?
@@ -261,7 +264,10 @@ router.post('/:employeeId/ledger', WRITE, (req, res) => {
               SELECT SUM(r.amount_minor) FROM employee_ledger r
               WHERE r.employee_id = l.employee_id
                 AND r.entry_type = 'payment'
-                AND r.reference = 'staff-order-cancel:' || l.reference
+                AND (
+                  r.reference = 'staff-order-cancel:' || l.reference
+                  OR r.reference LIKE 'staff-order-refund:' || l.reference || ':%'
+                )
             ), 0)), 0) AS total
             FROM employee_ledger l
             WHERE l.employee_id = ?
