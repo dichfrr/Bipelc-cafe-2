@@ -3,29 +3,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { IntlProvider } from 'use-intl';
 import { usePosSettingsStore } from '@/store/pos-settings';
-import { LANGUAGES, getBrowserLanguage, isLanguage, type Language } from '@/lib/i18n';
+import { LANGUAGES, type Language } from '@/lib/i18n';
 import { getCachedMessages, loadLocaleMessages } from '@/lib/i18n/loader';
 
 /** Wraps application in use-intl's IntlProvider with lazy-loaded messages,
  * packaged English fallback, and atomic locale switching. */
 function resolveInitialLanguage(): Language {
-  if (typeof window !== 'undefined') {
-    try {
-      const raw = localStorage.getItem('pos-settings');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        const savedLang = parsed?.state?.language;
-        if (isLanguage(savedLang)) {
-          return savedLang;
-        }
-      }
-    } catch {
-      // Fall through to browser detection
-    }
-  }
-  const browser = getBrowserLanguage();
-  if (LANGUAGES[browser]) return browser;
-  return 'en';
+  return 'fa';
 }
 
 /** Error handler for IntlProvider suppressing ENVIRONMENT_FALLBACK warnings. */
@@ -43,11 +27,10 @@ export function getDefaultTimeZone(): string {
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const language = usePosSettingsStore((s) => s.language);
-  const [active, setActive] = useState<Language>('en');
-  const activeRef = useRef<Language>('en');
+  const [active, setActive] = useState<Language>('fa');
+  const activeRef = useRef<Language>('fa');
 
-  // Resolve deterministic initial language (persisted > browser > en)
-  // and synchronize with posSettingsStore.
+  // Bipelc Cafe uses Persian as its only supported interface language.
   useEffect(() => {
     const initial = resolveInitialLanguage();
     if (initial !== usePosSettingsStore.getState().language) {
@@ -58,6 +41,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   // Sync rendered messages with store language; ignore stale loads
   // and revert store on failed fetch.
   useEffect(() => {
+    if (language !== 'fa') {
+      usePosSettingsStore.setState({ language: 'fa' });
+      return;
+    }
     if (language === activeRef.current) return;
     let cancelled = false;
     loadLocaleMessages(language)
@@ -79,7 +66,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [language]);
 
   const config = LANGUAGES[active] ?? LANGUAGES.en;
-  const messages = getCachedMessages(active) ?? getCachedMessages('en') ?? {};
+  const messages = getCachedMessages('fa') ?? {};
 
   return (
     <IntlProvider
