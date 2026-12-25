@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Building2, Hash, CreditCard, Lock, Upload, Trash2 } from 'lucide-react';
 import { useTranslations, useLocale } from 'use-intl';
 import { getThermalPreviewDataUrl, processReceiptLogoFile } from '@/lib/printer/logo-processor';
@@ -22,7 +22,6 @@ import {
 import { dialCodeFor } from '@/lib/phone';
 import { useAuthStore } from '@/store/auth';
 import { TENANT_STATUS_LABEL_KEYS } from '@/lib/i18n';
-import api from '@/lib/api';
 import toast from 'react-hot-toast';
 
 const BUSINESS_DAY_START_OPTIONS = [

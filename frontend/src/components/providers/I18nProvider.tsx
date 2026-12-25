@@ -1,16 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { IntlProvider } from 'use-intl';
 import { usePosSettingsStore } from '@/store/pos-settings';
-import { LANGUAGES, type Language } from '@/lib/i18n';
-import { getCachedMessages, loadLocaleMessages } from '@/lib/i18n/loader';
+import { getCachedMessages } from '@/lib/i18n/loader';
 
-/** Wraps application in use-intl's IntlProvider with lazy-loaded messages,
- * packaged English fallback, and atomic locale switching. */
-function resolveInitialLanguage(): Language {
-  return 'fa';
-}
+/** Wraps the application in use-intl with the bundled Persian message catalog. */
 
 /** Error handler for IntlProvider suppressing ENVIRONMENT_FALLBACK warnings. */
 export function handleI18nError(error: { code?: string; message?: string } | Error) {
@@ -27,50 +22,19 @@ export function getDefaultTimeZone(): string {
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const language = usePosSettingsStore((s) => s.language);
-  const [active, setActive] = useState<Language>('fa');
-  const activeRef = useRef<Language>('fa');
 
-  // Bipelc Cafe uses Persian as its only supported interface language.
-  useEffect(() => {
-    const initial = resolveInitialLanguage();
-    if (initial !== usePosSettingsStore.getState().language) {
-      usePosSettingsStore.setState({ language: initial });
-    }
-  }, []);
-
-  // Sync rendered messages with store language; ignore stale loads
-  // and revert store on failed fetch.
+  // Keep persisted settings and older server responses from selecting another UI language.
   useEffect(() => {
     if (language !== 'fa') {
       usePosSettingsStore.setState({ language: 'fa' });
-      return;
     }
-    if (language === activeRef.current) return;
-    let cancelled = false;
-    loadLocaleMessages(language)
-      .then(() => {
-        if (cancelled) return;
-        if (usePosSettingsStore.getState().language !== language) return; // superseded
-        activeRef.current = language;
-        setActive(language);
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        if (usePosSettingsStore.getState().language !== language) return; // superseded
-        console.warn(`[i18n] Failed to load messages for "${language}" — staying on "${activeRef.current}".`, err);
-        usePosSettingsStore.setState({ language: activeRef.current });
-      });
-    return () => {
-      cancelled = true;
-    };
   }, [language]);
 
-  const config = LANGUAGES[active] ?? LANGUAGES.en;
   const messages = getCachedMessages('fa') ?? {};
 
   return (
     <IntlProvider
-      locale={config.locale}
+      locale="fa-IR"
       messages={messages}
       timeZone={getDefaultTimeZone()}
       onError={handleI18nError}
