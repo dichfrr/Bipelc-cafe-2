@@ -4145,18 +4145,22 @@ router.patch(
                 )
                 .get(staffOrder.employee_id, String(req.params.id)) as { total: number };
               const reversalReference = 'staff-order-cancel:' + String(req.params.id);
-              const existingReversal = db
+              const priorReversals = db
                 .prepare(
-                  "SELECT 1 FROM employee_ledger WHERE employee_id = ? AND entry_type = 'payment' AND reference = ? LIMIT 1",
+                  "SELECT COALESCE(SUM(amount_minor), 0) AS total FROM employee_ledger WHERE employee_id = ? AND entry_type = 'payment' AND reference = ?",
                 )
-                .get(staffOrder.employee_id, reversalReference);
-              if (Number(consumption.total) > 0 && !existingReversal) {
+                .get(staffOrder.employee_id, reversalReference) as { total: number };
+              const amountToReverse = Math.max(
+                0,
+                Number(consumption.total) - Number(priorReversals.total),
+              );
+              if (amountToReverse > 0) {
                 db.prepare(
                   "INSERT INTO employee_ledger (id, employee_id, entry_type, amount_minor, note, reference, created_by, created_at) VALUES (?, ?, 'payment', ?, ?, ?, ?, ?)",
                 ).run(
                   randomUUID(),
                   staffOrder.employee_id,
-                  Number(consumption.total),
+                  amountToReverse,
                   'Reversal for cancelled staff order ' + String(req.params.id),
                   reversalReference,
                   authUser.userId,
@@ -6621,6 +6625,56 @@ router.patch(
           appliedCharges: syncedCharges ?? null,
           chargeColumnOverrides,
         });
+
+        // Keep employee receivables aligned with the recalculated order after an
+        // item cancellation/void, including cancellation of the final item.
+        if (currentOrder.employee_id) {
+          const employeeId = String(currentOrder.employee_id);
+          const reversalReference = 'staff-order-cancel:' + orderId;
+          const consumption = db
+            .prepare(
+              "SELECT COALESCE(SUM(amount_minor), 0) AS total FROM employee_ledger WHERE employee_id = ? AND entry_type = 'consumption' AND reference = ?",
+            )
+            .get(employeeId, orderId) as { total: number };
+          const priorReversals = db
+            .prepare(
+              "SELECT COALESCE(SUM(amount_minor), 0) AS total FROM employee_ledger WHERE employee_id = ? AND entry_type = 'payment' AND reference = ?",
+            )
+            .get(employeeId, reversalReference) as { total: number };
+          const currentEmployeeConsumption = Math.max(
+            0,
+            Number(consumption.total) - Number(priorReversals.total),
+          );
+          const targetEmployeeConsumption = orderCancelled
+            ? 0
+            : Math.max(0, Math.round(total * getCurrencyMinorUnitFactor(currency)));
+          const adjustment = currentEmployeeConsumption - targetEmployeeConsumption;
+          if (adjustment > 0) {
+            db.prepare(
+              "INSERT INTO employee_ledger (id, employee_id, entry_type, amount_minor, note, reference, created_by, created_at) VALUES (?, ?, 'payment', ?, ?, ?, ?, ?)",
+            ).run(
+              randomUUID(),
+              employeeId,
+              adjustment,
+              'Adjustment for cancelled staff order item ' + String(itemId),
+              reversalReference,
+              actorId,
+              now(),
+            );
+          } else if (adjustment < 0) {
+            db.prepare(
+              "INSERT INTO employee_ledger (id, employee_id, entry_type, amount_minor, note, reference, created_by, created_at) VALUES (?, ?, 'consumption', ?, ?, ?, ?, ?)",
+            ).run(
+              randomUUID(),
+              employeeId,
+              -adjustment,
+              'Adjustment for staff order item change ' + String(itemId),
+              orderId,
+              actorId,
+              now(),
+            );
+          }
+        }
 
         const syncedServiceCharge =
           orderCancelled && engineCharges?.ownsServiceChargeColumn
