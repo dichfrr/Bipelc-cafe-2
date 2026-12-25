@@ -23,6 +23,25 @@ function fail(res: Response, status: number, error: string) {
 }
 
 // Monetary values are integer minor units in the tenant currency.
+router.get(
+  '/ordering-employees',
+  requirePermission('orders.create'),
+  (_req, res) => {
+    const employees = getDatabase()
+      .prepare(`
+        SELECT e.id, e.first_name, e.last_name, e.display_name, e.employee_number
+        FROM employees e
+        INNER JOIN employee_finance_policy p ON p.employee_id = e.id
+        WHERE e.archived_at IS NULL
+          AND e.employment_status = 'active'
+          AND p.enabled = 1
+        ORDER BY e.last_name, e.first_name
+      `)
+      .all();
+    res.json({ employees });
+  },
+);
+
 router.get('/:employeeId', requirePermission('staff.view'), (req, res) => {
   const id = String(req.params.employeeId);
   if (!employeeExists(id)) return fail(res, 404, 'Employee not found');
