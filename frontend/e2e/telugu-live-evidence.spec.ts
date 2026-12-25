@@ -3,9 +3,7 @@ import { E2E_BASE_URL } from './helpers/urls';
 import { E2E_PASSWORD, loginWithPassword } from './helpers/test-auth';
 
 test.describe('Persian-only Bipelc Cafe interface', () => {
-  test('setup wizard starts in Persian and does not offer a language selector', async ({
-    page,
-  }) => {
+  test('setup wizard is Persian-only', async ({ page }) => {
     await page.goto(`${E2E_BASE_URL}/setup`);
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'fa-IR');
