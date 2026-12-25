@@ -151,7 +151,7 @@ export default function EmployeeFinancePage() {
           <h2 className="font-semibold">ثبت در دفتر حساب</h2>
           <form onSubmit={addLedgerEntry} className="grid gap-3 md:grid-cols-4">
             <select className={inputClass} value={ledger.entry_type} onChange={(e) => setLedger({ ...ledger, entry_type: e.target.value })}>
-              <option value="payment">پرداخت / تسویه</option><option value="adjustment_debit">افزایش بدهی</option><option value="adjustment_credit">کاهش بدهی</option>
+              <option value="consumption">ثبت مصرف پرسنلی</option><option value="payment">پرداخت / تسویه بدهی</option><option value="adjustment_debit">افزایش بدهی</option><option value="adjustment_credit">کاهش بدهی</option>
             </select>
             <input required min="1" type="number" className={inputClass} placeholder="مبلغ به واحد خرد پول" value={ledger.amount_minor} onChange={(e) => setLedger({ ...ledger, amount_minor: e.target.value })} />
             <input className={inputClass} placeholder="توضیحات" value={ledger.note} onChange={(e) => setLedger({ ...ledger, note: e.target.value })} />
