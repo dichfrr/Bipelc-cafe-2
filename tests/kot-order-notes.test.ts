@@ -132,8 +132,7 @@ async function runAsyncTests() {
   await frontend.loadLocaleMessages('en');
 
   // 1. generateKotHtml tests
-  const htmlWithSpecialInstructions =
-    frontend.kotWebPrint.generateKotHtml(
+  const htmlWithSpecialInstructions = frontend.kotWebPrint.generateKotHtml(
       {
         ...baseOrder,
         special_instructions: 'Allergic to shellfish',
