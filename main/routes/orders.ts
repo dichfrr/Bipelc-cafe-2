@@ -4132,6 +4132,39 @@ router.patch(
             WHERE order_id = ? AND status NOT IN ('cancelled', 'voided', 'void_adjustment', 'refunded')
           `).run(nowStr, req.params.id);
 
+            // Staff purchases are an employee receivable. Cancelling the order must
+            // reverse the original consumption in the same transaction so the
+            // employee balance and future debt-limit checks stay correct.
+            const staffOrder = db
+              .prepare('SELECT employee_id FROM orders WHERE id = ?')
+              .get(req.params.id) as { employee_id: string | null } | undefined;
+            if (staffOrder?.employee_id) {
+              const consumption = db
+                .prepare(
+                  "SELECT COALESCE(SUM(amount_minor), 0) AS total FROM employee_ledger WHERE employee_id = ? AND entry_type = 'consumption' AND reference = ?",
+                )
+                .get(staffOrder.employee_id, String(req.params.id)) as { total: number };
+              const reversalReference = 'staff-order-cancel:' + String(req.params.id);
+              const existingReversal = db
+                .prepare(
+                  "SELECT 1 FROM employee_ledger WHERE employee_id = ? AND entry_type = 'payment' AND reference = ? LIMIT 1",
+                )
+                .get(staffOrder.employee_id, reversalReference);
+              if (Number(consumption.total) > 0 && !existingReversal) {
+                db.prepare(
+                  "INSERT INTO employee_ledger (id, employee_id, entry_type, amount_minor, note, reference, created_by, created_at) VALUES (?, ?, 'payment', ?, ?, ?, ?, ?)",
+                ).run(
+                  randomUUID(),
+                  staffOrder.employee_id,
+                  Number(consumption.total),
+                  'Reversal for cancelled staff order ' + String(orderNumber || req.params.id),
+                  reversalReference,
+                  authUser.userId,
+                  nowStr,
+                );
+              }
+            }
+
             db.prepare(
               'UPDATE orders SET status = ?, cancelled_at = ?, cancellation_reason = ?, updated_at = ? WHERE id = ?',
             ).run(status, nowStr, reason, nowStr, req.params.id);
