@@ -383,7 +383,7 @@ export default function CartPanel({
     (employee) => employee.id === staffOrderEmployeeId,
   );
   const staffProductPrices = new Map(
-    (selectedStaffEmployee?.product_prices || []).map((price) => [price.product_id, price]),
+    (selectedStaffEmployee?.product_prices || []).map((price) => [price.product_id, price] as const),
   );
   const currencyFractionDigits = getCurrencyFractionDigits(currentTenant?.currency || '');
   const cartUnitPrice = (item: CartItem) => {
