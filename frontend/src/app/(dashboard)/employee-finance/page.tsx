@@ -207,7 +207,7 @@ export default function EmployeeFinancePage() {
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {tr(
-            'Configure staff-order access, per-person limits and product prices. Orders are not yet enabled in POS.',
+            'Configure staff-order access, per-person limits and product prices. Enabled employees can be selected directly in the cashier POS.',
             'دسترسی سفارش پرسنل، محدودیت‌های هر نفر و قیمت کالاها را تنظیم کن. ثبت سفارش از صندوق هنوز در دست توسعه است.',
           )}
         </p>
