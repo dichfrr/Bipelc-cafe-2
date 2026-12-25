@@ -111,6 +111,15 @@ assertEqualOrThrow(
 
 // ── A queue refusal from an SNMP-checked port carries its own step ──────────
 const SNMP_DETAIL = 'printer is offline (SNMP status is enabled on this printer port)';
+const SNMP_HINT_FA =
+  'ویندوز این چاپگر را آفلاین نشان می‌دهد چون به SNMP پاسخ نمی‌دهد. Properties چاپگر > Ports > Configure Port را باز کنید، گزینه «SNMP Status Enabled» را بردارید و OK را بزنید.';
+const DRIVER_ERROR_HINT_FA =
+  'درایور چاپ داده خام را نپذیرفت. در ویندوز درایور این چاپگر را روی «Generic / Text Only» بگذارید.';
+const COVER_OPEN_HINT_FA = 'درب چاپگر را ببندید و دوباره چاپ کنید.';
+const OFFLINE_HINT_FA =
+  'ممکن است صف CUPS غیرفعال باشد. در ترمینال «cupsenable [نام چاپگر]» را اجرا کنید یا آن را در تنظیمات چاپگر فعال کنید.';
+const PRINTER_OFFLINE_HINT_FA =
+  'چاپگر پاسخ نمی‌دهد. مطمئن شوید روشن و متصل است، سپس در ویندوز صف چاپگر را باز کنید و گزینه «استفاده آفلاین از چاپگر» را غیرفعال کنید.';
 assertEqualOrThrow(
   printFailureHint({ failureClass: 'offline', platform: 'win32', detail: SNMP_DETAIL }, t),
   FIX.cause.queue_offline_snmp,
@@ -118,8 +127,8 @@ assertEqualOrThrow(
 );
 assertEqualOrThrow(
   formatReceiptErrorToast(SNMP_DETAIL, 'Receipt print failed', { failureClass: 'offline' }),
-  FIX.cause.queue_offline_snmp,
-  'formatReceiptErrorToast shows the SNMP port step',
+  SNMP_HINT_FA,
+  'formatReceiptErrorToast shows the Persian SNMP port step',
 );
 assertEqualOrThrow(
   printFailureHint({ failureClass: 'offline', platform: 'win32', detail: 'printer is offline' }, t),
@@ -143,23 +152,23 @@ assertEqualOrThrow(
 // ── Toast paths use the hint and keep the old paths ─────────────────────────
 assertEqualOrThrow(
   formatKotErrorToast('print failed', 'KOT print failed', { failureClass: 'driver_error' }),
-  FIX.class.driver_error,
-  'formatKotErrorToast returns the failure_class hint',
+  DRIVER_ERROR_HINT_FA,
+  'formatKotErrorToast returns the Persian failure_class hint',
 );
 assertEqualOrThrow(
   formatKotErrorToast('WritePrinter failed', 'KOT print failed', { cause: 'cover_open' }),
-  FIX.cause.cover_open,
-  'formatKotErrorToast prefers the cause hint',
+  COVER_OPEN_HINT_FA,
+  'formatKotErrorToast prefers the Persian cause hint',
 );
 assertEqualOrThrow(
   formatReceiptErrorToast('print failed', 'Receipt print failed', { failureClass: 'offline' }),
-  FIX.class.offline.linux,
-  'formatReceiptErrorToast uses the offline hint, CUPS text outside Electron',
+  OFFLINE_HINT_FA,
+  'formatReceiptErrorToast uses the Persian offline hint, CUPS text outside Electron',
 );
 assertEqualOrThrow(
   formatReceiptErrorToast('Use Printer Offline', 'Receipt print failed'),
-  t('printWarnings.printerOfflineHint'),
-  'the Windows offline detail still returns printerOfflineHint',
+  PRINTER_OFFLINE_HINT_FA,
+  'the Windows offline detail returns the Persian printerOfflineHint',
 );
 assertEqualOrThrow(
   formatReceiptErrorToast('Timed out connecting', 'Receipt print failed', {
@@ -193,8 +202,8 @@ assertEqualOrThrow(
     'Failed to print receipt',
     extractPrintErrorToastOptions(refused),
   ),
-  FIX.class.offline.linux,
-  'an Orders-page 502 with failure_class shows the offline fix step',
+  OFFLINE_HINT_FA,
+  'an Orders-page 502 with failure_class shows the Persian offline fix step',
 );
 // usePrinter.printBill rejects with a PrinterOperationError, which carries failure_class itself.
 const operationError = Object.assign(new Error('Network error: connect ECONNREFUSED'), {

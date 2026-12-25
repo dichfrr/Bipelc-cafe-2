@@ -17,7 +17,6 @@ import {
   ChefHat,
   UserCircle,
   MessageCircle,
-  LifeBuoy,
   ChevronUp,
   Sun,
   Moon,
@@ -369,12 +368,6 @@ export default function AppSidebar() {
                 align={isMobile ? 'end' : 'start'}
                 className="w-56 rounded-lg"
               >
-                <DropdownMenuItem asChild className="cursor-pointer">
-                  <Link href="/support" onClick={closeMobile} className="flex items-center gap-2">
-                    <LifeBuoy className="size-4 shrink-0" />
-                    <span>{t('support')}</span>
-                  </Link>
-                </DropdownMenuItem>
                 <DropdownMenuItem
                   data-testid="sidebar-change-credentials-button"
                   onClick={() => {

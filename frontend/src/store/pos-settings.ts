@@ -39,7 +39,7 @@ export interface PosSettingsState {
   billingType: 'postpaid' | 'prepaid';
   serviceModel: ServiceModel;
   tablesRequired: boolean;
-  // UI language synced from tenant on auth load with browser default fallback.
+  // Interface language is fixed to Persian; receipt language policies are stored separately.
   language: Language;
   // Printer settings
   printerPaperSize: PaperSize;
@@ -185,7 +185,7 @@ export const usePosSettingsStore = create<PosSettingsState>()(
       billingType: 'postpaid',
       serviceModel: 'finedine',
       tablesRequired: true,
-      language: 'en',
+      language: 'fa',
       // Printer defaults
       printerPaperSize: 'thermal58',
       printerEnabled: false,
@@ -402,7 +402,7 @@ export const usePosSettingsStore = create<PosSettingsState>()(
           ),
         ) as PosSettingsState,
       // Migrates legacy store keys (GSTIN rename, removed A4/A5 paper sizes).
-      version: 6,
+      version: 7,
       migrate: (persisted, version) => {
         const state = persisted as Record<string, unknown>;
         if (version < 1) {
@@ -442,6 +442,10 @@ export const usePosSettingsStore = create<PosSettingsState>()(
         }
         if (version < 6) {
           state.billShowLargeOrderNumber ??= true;
+        }
+        if (version < 7) {
+          // The application interface is Persian-only from this release onward.
+          state.language = 'fa';
         }
         return state as unknown as PosSettingsState;
       },

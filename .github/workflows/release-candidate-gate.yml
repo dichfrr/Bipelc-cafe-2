@@ -46,6 +46,7 @@ concurrency:
 
 jobs:
   verify-candidate:
+    if: github.repository == 'FreeOpenSourcePOS/FloCafe'
     name: Verify immutable published beta candidate
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -90,7 +91,7 @@ jobs:
   installed-artifact-matrix:
     name: Invoke exact installed-artifact matrix
     needs: verify-candidate
-    if: inputs.run_installed_matrix == true
+    if: github.repository == 'FreeOpenSourcePOS/FloCafe' && inputs.run_installed_matrix == true
     runs-on: ubuntu-latest
     timeout-minutes: 50
     env:
@@ -141,7 +142,7 @@ jobs:
   matrix-not-run-boundary:
     name: Record explicit #512 integration boundary
     needs: verify-candidate
-    if: inputs.run_installed_matrix != true
+    if: github.repository == 'FreeOpenSourcePOS/FloCafe' && inputs.run_installed_matrix != true
     runs-on: ubuntu-latest
     steps:
       - name: Mark installed artifact rows NOT-RUN, never PASS
@@ -152,7 +153,7 @@ jobs:
   retain-candidate-evidence:
     name: Retain final sanitized candidate evidence
     needs: [verify-candidate, installed-artifact-matrix, matrix-not-run-boundary]
-    if: always() && needs.verify-candidate.result == 'success'
+    if: always() && github.repository == 'FreeOpenSourcePOS/FloCafe' && needs.verify-candidate.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:

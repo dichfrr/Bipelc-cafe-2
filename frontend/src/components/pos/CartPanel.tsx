@@ -61,7 +61,19 @@ interface Props {
   existingOrder?: Order | null;
   storeTimezone?: string;
   onCancelExistingOrderMode?: () => void;
+  staffOrderEmployeeId?: string;
+  onStaffOrderEmployeeChange?: (employeeId: string) => void;
+  staffOrderOverrideReason?: string;
+  onStaffOrderOverrideReasonChange?: (reason: string) => void;
 }
+
+type StaffOrderEmployee = {
+  id: string;
+  employee_number: string;
+  first_name: string;
+  last_name: string;
+  display_name: string | null;
+};
 
 const ORDER_TYPES = ['dine_in', 'takeaway', 'delivery', 'online'] as const;
 type OrderType = (typeof ORDER_TYPES)[number];
@@ -226,6 +238,10 @@ export default function CartPanel({
   existingOrder,
   storeTimezone,
   onCancelExistingOrderMode,
+  staffOrderEmployeeId = '',
+  onStaffOrderEmployeeChange,
+  staffOrderOverrideReason = '',
+  onStaffOrderOverrideReasonChange,
 }: Props) {
   const cart = useCartStore();
   const heldOrders = useHeldOrdersStore();
@@ -246,6 +262,16 @@ export default function CartPanel({
       ? cart.items.find((i) => i.id === priceOverrideItemId)
       : undefined;
   const priceOverrideOpen = Boolean(priceOverrideTarget);
+  const [staffOrderEmployees, setStaffOrderEmployees] = useState<StaffOrderEmployee[]>([]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void api
+        .get('/employee-finance/staff-orders/eligible')
+        .then((response) => setStaffOrderEmployees(response.data.employees || []))
+        .catch(() => setStaffOrderEmployees([]));
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
   const [detailsDrawerOpen, setDetailsDrawerOpen] = useState(false);
   const [orderNotesExpanded, setOrderNotesExpanded] = useState(false);
   const effectiveDetailsDrawerOpen = detailsDrawerOpen && !existingOrder;
@@ -372,6 +398,7 @@ export default function CartPanel({
   }, []);
   const canScheduleCart =
     Boolean(scheduledOrdersEnabled) &&
+    !staffOrderEmployeeId &&
     !existingOrder &&
     (cart.orderType === 'takeaway' || cart.orderType === 'delivery');
   const scheduleValidation =
@@ -397,6 +424,7 @@ export default function CartPanel({
     cart.orderType === 'dine_in' &&
     cart.tableId &&
     cart.items.length > 0 &&
+    !staffOrderEmployeeId &&
     !isPrepaidBilling(billingType, serviceModel, cart.orderType);
 
   const isDeliveryOrder = cart.orderType === 'delivery';
@@ -528,6 +556,77 @@ export default function CartPanel({
             </div>
           )}
 
+        {!existingOrder && staffOrderEmployees.length > 0 && (
+          <div className="space-y-1.5">
+            <label className="flex min-h-9 items-center gap-2 rounded-lg border border-border bg-background px-2.5">
+              <span className="shrink-0 text-xs font-medium text-muted-foreground">
+                {currentTenant?.language === 'fa' ? 'سفارش پرسنل' : 'Staff order'}
+              </span>
+              <select
+                aria-label={currentTenant?.language === 'fa' ? 'انتخاب کارمند' : 'Select employee'}
+                data-testid="pos-staff-order-employee"
+                className="min-w-0 flex-1 bg-transparent py-1 text-sm text-foreground outline-none"
+                value={staffOrderEmployeeId}
+                onChange={(event) => {
+                  const employeeId = event.target.value;
+                  onStaffOrderEmployeeChange?.(employeeId);
+                  if (employeeId) {
+                    cart.setOrderType('takeaway');
+                    cart.setTableId(null);
+                    cart.setCustomerId(null);
+                    cart.setScheduledFor('');
+                    cart.clearPriceOverrides();
+                  }
+                }}
+              >
+                <option value="">
+                  {currentTenant?.language === 'fa' ? 'سفارش عادی' : 'Regular order'}
+                </option>
+                {staffOrderEmployees.map((employee) => (
+                  <option key={employee.id} value={employee.id}>
+                    {employee.employee_number} —{' '}
+                    {employee.display_name ||
+                      [employee.first_name, employee.last_name].filter(Boolean).join(' ')}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {staffOrderEmployeeId && (
+              <p className="px-1 text-[11px] text-muted-foreground">
+                {currentTenant?.language === 'fa'
+                  ? 'قیمت پرسنلی و سقف مجاز هنگام ثبت سفارش از سرور محاسبه می‌شود؛ پیش‌نمایش سبد ممکن است قیمت عادی را نشان دهد.'
+                  : 'Staff prices and limits are checked at submission; this cart preview may still show regular menu prices.'}
+              </p>
+            )}
+            {staffOrderEmployeeId && tenantCan(currentTenant, 'staff.privileged.manage') && (
+              <div className="space-y-1 px-1">
+                <label
+                  htmlFor="staff-order-override-reason"
+                  className="block text-[11px] font-medium text-muted-foreground"
+                >
+                  {currentTenant?.language === 'fa'
+                    ? 'دلیل عبور مدیر از سقف (فقط در صورت نیاز)'
+                    : 'Manager limit-override reason (only if needed)'}
+                </label>
+                <input
+                  id="staff-order-override-reason"
+                  type="text"
+                  maxLength={500}
+                  value={staffOrderOverrideReason}
+                  onChange={(event) => onStaffOrderOverrideReasonChange?.(event.target.value)}
+                  placeholder={
+                    currentTenant?.language === 'fa'
+                      ? 'حداقل ۱۰ نویسه؛ فقط برای عبور از محدودیت'
+                      : 'At least 10 characters; only used if a limit is exceeded'
+                  }
+                  className="w-full rounded-md border border-border bg-background px-2.5 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-brand/30"
+                  data-testid="staff-order-override-reason"
+                />
+              </div>
+            )}
+          </div>
+        )}
+
         <TooltipProvider delayDuration={150}>
           <div
             ref={orderTypeTrackRef}
@@ -550,7 +649,10 @@ export default function CartPanel({
                     <button
                       type="button"
                       aria-pressed={isSelected}
-                      disabled={Boolean(existingOrder && existingOrder.type !== type)}
+                      disabled={
+                        Boolean(existingOrder && existingOrder.type !== type) ||
+                        Boolean(staffOrderEmployeeId)
+                      }
                       onClick={() => cart.setOrderType(type)}
                       className={`touch-target relative h-6 min-h-6 ${
                         isCompactIconOnly
@@ -1233,6 +1335,7 @@ export default function CartPanel({
               </>
             )
           ) : multiCounterEnabled &&
+            !staffOrderEmployeeId &&
             onSendToPayment &&
             counterRole === 'ordering' &&
             (cart.orderType === 'takeaway' || cart.orderType === 'dine_in') ? (
@@ -1253,6 +1356,7 @@ export default function CartPanel({
               )}
             </Button>
           ) : multiCounterEnabled &&
+            !staffOrderEmployeeId &&
             onSendToPayment &&
             counterRole === 'combined' &&
             (cart.orderType === 'takeaway' || cart.orderType === 'dine_in') ? (

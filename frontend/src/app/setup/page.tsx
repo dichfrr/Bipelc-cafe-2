@@ -36,7 +36,6 @@ import { TimeZoneSelect } from '@/components/TimeZoneSelect';
 import type { ProductAnalyticsLevel } from '@/components/analytics/ProductAnalyticsDialog';
 import { CurrencySelect } from '@/components/CurrencySelect';
 import { useLocale, useTranslations, type AppConfig } from 'use-intl';
-import { LANGUAGES, getBrowserLanguage, type Language } from '@/lib/i18n';
 import { useConfirm } from '@/hooks/use-confirm';
 import { RESTORE_FROM_FILE_EVENT } from '@/components/layout/MenuActionHandler';
 
@@ -70,11 +69,6 @@ const SERVICE_MODEL_KEYS = {
   hybrid: { label: 'hybridLabel', desc: 'hybridDesc', details: 'hybridDetails' },
 } as const satisfies Record<ServiceModel, { label: SetupKey; desc: SetupKey; details: SetupKey }>;
 
-// Registry-derived selectable languages (derived from LANGUAGES registry where selectable: true).
-const SELECTABLE_LANGUAGES: Language[] = (Object.keys(LANGUAGES) as Language[]).filter(
-  (lang) => LANGUAGES[lang].selectable,
-);
-
 // Mirrors main/services/cloud-sync.ts DEFAULT_CLOUD_SERVER_URL — kept in sync
 // manually since the frontend can't import backend TS modules directly.
 const DEFAULT_CLOUD_SERVER_URL = 'https://blue.flopos.com/';
@@ -107,10 +101,8 @@ export default function SetupPage() {
   const [showConfirmApprovalPin, setShowConfirmApprovalPin] = useState(false);
   const [profile, setProfile] = useState<SetupProfile>('express');
   const [serviceModel, setServiceModel] = useState<ServiceModel>('qsr');
-  // Wizard language follows shared store to update translations immediately.
-  const language = usePosSettingsStore((s) => s.language);
-  const setStoreLanguage = usePosSettingsStore((s) => s.setLanguage);
-  const [browserLanguage, setBrowserLanguage] = useState<Language>('en');
+  // The setup wizard and newly initialized store use Persian exclusively.
+  const language = 'fa' as const;
   // No default country: regional settings come only from what the owner
   // selects here (docs/reference/product-invariants.md, "Regional settings come from
   // signup, never from a fallback").
@@ -166,12 +158,11 @@ export default function SetupPage() {
   // Country labels are generated from CLDR data, which can differ between the server
   // and the browser even within the same locale. Keep the first paint deterministic
   // and only switch to the locale-specific names after hydration.
-  const resolvedCountryLocale = mounted ? locale : 'en';
+  const resolvedCountryLocale = mounted ? locale : 'fa-IR';
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
       setMounted(true);
-      setBrowserLanguage(getBrowserLanguage());
     });
     let mountedFlag = true;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -213,7 +204,7 @@ export default function SetupPage() {
       if (retryTimer !== null) clearTimeout(retryTimer);
       window.cancelAnimationFrame(frame);
     };
-    // One-time mount check — the toast uses the initial language selection.
+    // One-time mount check — setup always starts in Persian.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -270,17 +261,14 @@ export default function SetupPage() {
   }, [handleRestoreBackup]);
 
   const selectedCountry: Country | undefined = getCountryByCode(country);
-  const languageOptions: Language[] = SELECTABLE_LANGUAGES.includes(browserLanguage)
-    ? [browserLanguage, ...SELECTABLE_LANGUAGES.filter((l) => l !== browserLanguage)]
-    : SELECTABLE_LANGUAGES;
   const filteredCountries = sortCountriesByLocalizedName(COUNTRIES, resolvedCountryLocale).filter(
     (c) => countryMatchesQuery(c, countryQuery, resolvedCountryLocale),
   );
 
   const completeSetup = () => {
-    usePosSettingsStore.getState().setLanguage(language);
-    // Persist language server-side so the standalone KDS inherits it.
-    api.put(`/settings/language`, { value: language }).catch((err: unknown) => {
+    usePosSettingsStore.getState().setLanguage('fa');
+    // Persist the fixed Persian interface locale for standalone views.
+    api.put(`/settings/language`, { value: 'fa' }).catch((err: unknown) => {
       console.warn('[Setup] Failed to persist language setting:', err);
     });
     logout();
@@ -470,39 +458,6 @@ export default function SetupPage() {
           <CardContent className="pt-6">
             {step === 1 && (
               <div className="space-y-6">
-                <div className="text-center">
-                  <h2 className="text-xl font-semibold mb-2">{t('chooseLanguage')}</h2>
-                  <p className="text-muted-foreground text-sm">{t('chooseLanguageHint')}</p>
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {languageOptions.map((option) => {
-                    const selected = language === option;
-                    const label = LANGUAGES[option].nativeName;
-                    return (
-                      <button
-                        key={option}
-                        onClick={() => setStoreLanguage(option)}
-                        className={`p-4 rounded-xl border-2 text-start transition-all ${
-                          selected
-                            ? 'border-primary bg-primary/5'
-                            : 'border-gray-200 hover:border-gray-300'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          <div>
-                            <div className="font-semibold">{label}</div>
-                            <div className="text-xs text-muted-foreground mt-1">
-                              {option.toUpperCase()}
-                            </div>
-                          </div>
-                          {selected && <Check className="w-5 h-5 text-primary shrink-0" />}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
                 <div className="space-y-3">
                   <div>
                     <h3 className="text-sm font-medium">{t('chooseCountry')}</h3>

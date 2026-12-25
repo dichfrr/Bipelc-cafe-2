@@ -1,14 +1,18 @@
 import en from './messages/en.json';
+import fa from './messages/fa.json';
 import { LANGUAGES, type Language } from './languages';
 
 export type Messages = Record<string, unknown>;
 
-/** Shared locale message loader and cache with bundled English cold-boot
- * fallback and deduplicated in-flight dynamic chunk fetches. */
+/** Shared locale message cache. Persian is bundled synchronously for SSR;
+ * remaining legacy locale bundles are loaded lazily when required. */
 const messageCache = new Map<Language, Messages>();
 const inFlightPromises = new Map<Language, Promise<Messages>>();
 
 messageCache.set('en', en as Messages);
+// Persian is the sole supported interface language and must be available on the
+// first server render as well as the client; a lazy-only load caused empty SSR messages.
+messageCache.set('fa', fa as Messages);
 
 /** Synchronously cached messages for a language (undefined until loaded). */
 export function getCachedMessages(lang: Language): Messages | undefined {

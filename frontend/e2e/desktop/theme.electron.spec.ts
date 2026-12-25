@@ -40,13 +40,13 @@ async function navigateToAppearance(): Promise<void> {
   await harness.page.goto(`http://localhost:${harness.ports.main}/settings`, {
     waitUntil: 'domcontentloaded',
   });
-  await harness.page.getByRole('button', { name: 'Appearance', exact: true }).click();
+  await harness.page.getByRole('tab', { name: 'ظاهر', exact: true }).click();
   await harness.page
-    .getByRole('radiogroup', { name: 'Theme' })
+    .getByRole('radiogroup', { name: 'پوسته' })
     .waitFor({ state: 'visible', timeout: 10_000 });
 }
 
-async function clickThemeRadio(label: 'Light' | 'Dark' | 'System'): Promise<void> {
+async function clickThemeRadio(label: 'روشن' | 'تاریک' | 'سیستم'): Promise<void> {
   const radio = harness.page.getByRole('radio', { name: label, exact: true });
   await expect.poll(() => radio.isDisabled(), { timeout: 10_000 }).toBe(false);
   await radio.click();
@@ -60,8 +60,8 @@ async function expectNativeSelectTheme(expected: 'light' | 'dark'): Promise<void
   await harness.page.goto(`http://localhost:${harness.ports.main}/products`, {
     waitUntil: 'domcontentloaded',
   });
-  await harness.page.getByRole('button', { name: 'Add Product', exact: true }).click();
-  await harness.page.getByRole('heading', { name: 'Add Product', exact: true }).waitFor({
+  await harness.page.getByRole('button', { name: 'افزودن کالا', exact: true }).click();
+  await harness.page.getByRole('heading', { name: 'افزودن کالا', exact: true }).waitFor({
     state: 'visible',
     timeout: 10_000,
   });
@@ -107,7 +107,7 @@ test('real Electron flips the renderer palette when the owner toggles Dark in Se
   await harness.authenticateDashboard();
   await navigateToAppearance();
 
-  await clickThemeRadio('Dark');
+  await clickThemeRadio('تاریک');
 
   await harness.page.waitForFunction(
     () => document.documentElement.classList.contains('dark'),
@@ -149,7 +149,7 @@ test('real Electron flips the renderer palette when the owner toggles Dark in Se
     });
   }
 
-  await clickThemeRadio('Light');
+  await clickThemeRadio('روشن');
   await expectNativeSelectTheme('light');
 });
 
@@ -161,7 +161,7 @@ test('real System mode follows nativeTheme.themeSource through the renderer matc
   test.skip(harness.hiddenWindow, 'Run with FLO_E2E_SHOW_WINDOW=1 for OS theme propagation');
 
   // The Settings page is still mounted from test 1 — switch back to System.
-  await clickThemeRadio('System');
+  await clickThemeRadio('سیستم');
 
   // Drive the OS signal at the Electron boundary. themeSource propagation is
   // what ThemeSync subscribes to via matchMedia('(prefers-color-scheme: dark)')
@@ -198,7 +198,7 @@ test('real System mode follows nativeTheme.themeSource through the renderer matc
 });
 
 test('persisted theme_mode survives a full app relaunch (SQLite round-trip)', async () => {
-  await clickThemeRadio('Dark');
+  await clickThemeRadio('تاریک');
   await harness.page.waitForFunction(
     () => document.documentElement.classList.contains('dark'),
     undefined,

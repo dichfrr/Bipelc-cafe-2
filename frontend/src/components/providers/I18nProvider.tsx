@@ -1,32 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { IntlProvider } from 'use-intl';
 import { usePosSettingsStore } from '@/store/pos-settings';
-import { LANGUAGES, getBrowserLanguage, isLanguage, type Language } from '@/lib/i18n';
+import { LANGUAGES, type Language } from '@/lib/i18n/languages';
 import { getCachedMessages, loadLocaleMessages } from '@/lib/i18n/loader';
 
-/** Wraps application in use-intl's IntlProvider with lazy-loaded messages,
- * packaged English fallback, and atomic locale switching. */
-function resolveInitialLanguage(): Language {
-  if (typeof window !== 'undefined') {
-    try {
-      const raw = localStorage.getItem('pos-settings');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        const savedLang = parsed?.state?.language;
-        if (isLanguage(savedLang)) {
-          return savedLang;
-        }
-      }
-    } catch {
-      // Fall through to browser detection
-    }
-  }
-  const browser = getBrowserLanguage();
-  if (LANGUAGES[browser]) return browser;
-  return 'en';
-}
+/** Wraps the application in use-intl with the active locale's bundled messages. */
 
 /** Error handler for IntlProvider suppressing ENVIRONMENT_FALLBACK warnings. */
 export function handleI18nError(error: { code?: string; message?: string } | Error) {
@@ -43,43 +23,28 @@ export function getDefaultTimeZone(): string {
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const language = usePosSettingsStore((s) => s.language);
-  const [active, setActive] = useState<Language>('en');
-  const activeRef = useRef<Language>('en');
+  const activeLanguage: Language = LANGUAGES[language] ? language : 'fa';
+  const [, setMessagesVersion] = useState(0);
 
-  // Resolve deterministic initial language (persisted > browser > en)
-  // and synchronize with posSettingsStore.
+  // Load a locale on demand for isolated print/SSR flows; the application store
+  // defaults and migrates to Persian, while explicit renderer contexts may use
+  // another bundled locale without changing the app's interface language.
   useEffect(() => {
-    const initial = resolveInitialLanguage();
-    if (initial !== usePosSettingsStore.getState().language) {
-      usePosSettingsStore.setState({ language: initial });
-    }
-  }, []);
-
-  // Sync rendered messages with store language; ignore stale loads
-  // and revert store on failed fetch.
-  useEffect(() => {
-    if (language === activeRef.current) return;
     let cancelled = false;
-    loadLocaleMessages(language)
+    loadLocaleMessages(activeLanguage)
       .then(() => {
-        if (cancelled) return;
-        if (usePosSettingsStore.getState().language !== language) return; // superseded
-        activeRef.current = language;
-        setActive(language);
+        if (!cancelled) setMessagesVersion((version) => version + 1);
       })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        if (usePosSettingsStore.getState().language !== language) return; // superseded
-        console.warn(`[i18n] Failed to load messages for "${language}" — staying on "${activeRef.current}".`, err);
-        usePosSettingsStore.setState({ language: activeRef.current });
+      .catch((error: unknown) => {
+        console.error(`[i18n] Failed to load messages for "${activeLanguage}".`, error);
       });
     return () => {
       cancelled = true;
     };
-  }, [language]);
+  }, [activeLanguage]);
 
-  const config = LANGUAGES[active] ?? LANGUAGES.en;
-  const messages = getCachedMessages(active) ?? getCachedMessages('en') ?? {};
+  const config = LANGUAGES[activeLanguage];
+  const messages = getCachedMessages(activeLanguage) ?? getCachedMessages('fa') ?? {};
 
   return (
     <IntlProvider

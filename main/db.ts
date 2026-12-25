@@ -10448,6 +10448,212 @@ export const MIGRATIONS: { version: number; name: string; up: () => void }[] = [
       `);
     },
   },
+  {
+    version: 128,
+    name: 'employee_finance_foundation',
+    up: () => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS employee_staff_policies (
+          employee_id TEXT PRIMARY KEY REFERENCES employees(id) ON DELETE CASCADE,
+          staff_orders_enabled INTEGER NOT NULL DEFAULT 0 CHECK (staff_orders_enabled IN (0, 1)),
+          outstanding_limit_enabled INTEGER NOT NULL DEFAULT 0 CHECK (outstanding_limit_enabled IN (0, 1)),
+          outstanding_limit REAL CHECK (outstanding_limit IS NULL OR outstanding_limit >= 0),
+          daily_limit_enabled INTEGER NOT NULL DEFAULT 0 CHECK (daily_limit_enabled IN (0, 1)),
+          daily_limit REAL CHECK (daily_limit IS NULL OR daily_limit >= 0),
+          monthly_limit_enabled INTEGER NOT NULL DEFAULT 0 CHECK (monthly_limit_enabled IN (0, 1)),
+          monthly_limit REAL CHECK (monthly_limit IS NULL OR monthly_limit >= 0),
+          allow_manager_override INTEGER NOT NULL DEFAULT 0 CHECK (allow_manager_override IN (0, 1)),
+          updated_by TEXT,
+          updated_at TEXT NOT NULL,
+          CHECK (outstanding_limit_enabled = 0 OR outstanding_limit IS NOT NULL),
+          CHECK (daily_limit_enabled = 0 OR daily_limit IS NOT NULL),
+          CHECK (monthly_limit_enabled = 0 OR monthly_limit IS NOT NULL)
+        );
+
+        CREATE TABLE IF NOT EXISTS employee_item_pricing (
+          id TEXT PRIMARY KEY,
+          employee_id TEXT NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+          product_id TEXT NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
+          pricing_mode TEXT NOT NULL CHECK (pricing_mode IN ('fixed', 'percentage_discount', 'amount_discount', 'free')),
+          pricing_value REAL NOT NULL DEFAULT 0 CHECK (pricing_value >= 0),
+          starts_at TEXT,
+          ends_at TEXT,
+          created_by TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          UNIQUE(employee_id, product_id, starts_at)
+        );
+        CREATE INDEX IF NOT EXISTS idx_employee_item_pricing_active
+          ON employee_item_pricing(employee_id, product_id, ends_at);
+
+        CREATE TABLE IF NOT EXISTS employee_ledger (
+          id TEXT PRIMARY KEY,
+          employee_id TEXT NOT NULL REFERENCES employees(id) ON DELETE RESTRICT,
+          entry_type TEXT NOT NULL CHECK (entry_type IN ('staff_order', 'order_reversal', 'payroll_settlement', 'adjustment_credit', 'adjustment_debit')),
+          direction TEXT NOT NULL CHECK (direction IN ('debit', 'credit')),
+          amount REAL NOT NULL CHECK (amount >= 0),
+          currency TEXT NOT NULL,
+          business_date TEXT NOT NULL,
+          source_type TEXT NOT NULL,
+          source_id TEXT NOT NULL,
+          idempotency_key TEXT NOT NULL UNIQUE,
+          description TEXT,
+          actor_user_id TEXT,
+          created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_employee_ledger_employee_date
+          ON employee_ledger(employee_id, business_date, created_at);
+        CREATE INDEX IF NOT EXISTS idx_employee_ledger_source
+          ON employee_ledger(source_type, source_id);
+
+        CREATE TABLE IF NOT EXISTS employee_contracts (
+          id TEXT PRIMARY KEY,
+          employee_id TEXT NOT NULL REFERENCES employees(id) ON DELETE RESTRICT,
+          contract_number TEXT,
+          status TEXT NOT NULL CHECK (status IN ('draft', 'active', 'expired', 'terminated')),
+          salary_basis TEXT NOT NULL CHECK (salary_basis IN ('monthly', 'hourly', 'daily')),
+          base_salary REAL NOT NULL CHECK (base_salary >= 0),
+          pay_frequency TEXT NOT NULL CHECK (pay_frequency IN ('weekly', 'biweekly', 'monthly')),
+          starts_on TEXT NOT NULL,
+          ends_on TEXT,
+          allowances_json TEXT NOT NULL DEFAULT '[]',
+          terms TEXT,
+          created_by TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_employee_contracts_employee_dates
+          ON employee_contracts(employee_id, starts_on, ends_on);
+
+        CREATE TABLE IF NOT EXISTS payroll_periods (
+          id TEXT PRIMARY KEY,
+          period_name TEXT NOT NULL,
+          starts_on TEXT NOT NULL,
+          ends_on TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'review', 'approved', 'paid', 'voided')),
+          currency TEXT NOT NULL,
+          total_gross REAL NOT NULL DEFAULT 0 CHECK (total_gross >= 0),
+          total_deductions REAL NOT NULL DEFAULT 0 CHECK (total_deductions >= 0),
+          total_net REAL NOT NULL DEFAULT 0 CHECK (total_net >= 0),
+          created_by TEXT,
+          approved_by TEXT,
+          paid_by TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          approved_at TEXT,
+          paid_at TEXT,
+          CHECK (ends_on >= starts_on)
+        );
+        CREATE INDEX IF NOT EXISTS idx_payroll_periods_dates
+          ON payroll_periods(starts_on, ends_on, status);
+
+        CREATE TABLE IF NOT EXISTS payroll_lines (
+          id TEXT PRIMARY KEY,
+          payroll_period_id TEXT NOT NULL REFERENCES payroll_periods(id) ON DELETE RESTRICT,
+          employee_id TEXT NOT NULL REFERENCES employees(id) ON DELETE RESTRICT,
+          contract_id TEXT REFERENCES employee_contracts(id) ON DELETE RESTRICT,
+          gross_salary REAL NOT NULL DEFAULT 0 CHECK (gross_salary >= 0),
+          allowances REAL NOT NULL DEFAULT 0 CHECK (allowances >= 0),
+          bonuses REAL NOT NULL DEFAULT 0 CHECK (bonuses >= 0),
+          overtime REAL NOT NULL DEFAULT 0 CHECK (overtime >= 0),
+          other_deductions REAL NOT NULL DEFAULT 0 CHECK (other_deductions >= 0),
+          staff_orders_deduction REAL NOT NULL DEFAULT 0 CHECK (staff_orders_deduction >= 0),
+          net_pay REAL NOT NULL DEFAULT 0 CHECK (net_pay >= 0),
+          currency TEXT NOT NULL,
+          notes TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          UNIQUE(payroll_period_id, employee_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_payroll_lines_employee
+          ON payroll_lines(employee_id, payroll_period_id);
+
+        CREATE TRIGGER IF NOT EXISTS trg_employee_ledger_no_update
+        BEFORE UPDATE ON employee_ledger
+        BEGIN
+          SELECT RAISE(ABORT, 'employee_ledger is append-only');
+        END;
+        CREATE TRIGGER IF NOT EXISTS trg_employee_ledger_no_delete
+        BEFORE DELETE ON employee_ledger
+        BEGIN
+          SELECT RAISE(ABORT, 'employee_ledger is append-only');
+        END;
+        CREATE TRIGGER IF NOT EXISTS trg_employee_contracts_no_update
+        BEFORE UPDATE ON employee_contracts
+        BEGIN
+          SELECT RAISE(ABORT, 'employee_contracts are versioned; insert a new contract version');
+        END;
+        CREATE TRIGGER IF NOT EXISTS trg_employee_contracts_no_delete
+        BEFORE DELETE ON employee_contracts
+        BEGIN
+          SELECT RAISE(ABORT, 'employee_contracts are retained for audit');
+        END;
+        CREATE TRIGGER IF NOT EXISTS trg_payroll_period_paid_no_update
+        BEFORE UPDATE ON payroll_periods
+        WHEN OLD.status = 'paid'
+        BEGIN
+          SELECT RAISE(ABORT, 'paid payroll periods are immutable');
+        END;
+        CREATE TRIGGER IF NOT EXISTS trg_payroll_period_paid_no_delete
+        BEFORE DELETE ON payroll_periods
+        WHEN OLD.status = 'paid'
+        BEGIN
+          SELECT RAISE(ABORT, 'paid payroll periods are immutable');
+        END;
+        CREATE TRIGGER IF NOT EXISTS trg_payroll_lines_locked_no_update
+        BEFORE UPDATE ON payroll_lines
+        WHEN (SELECT status FROM payroll_periods WHERE id = OLD.payroll_period_id) IN ('approved', 'paid', 'voided')
+        BEGIN
+          SELECT RAISE(ABORT, 'approved payroll lines are immutable');
+        END;
+        CREATE TRIGGER IF NOT EXISTS trg_payroll_lines_locked_no_delete
+        BEFORE DELETE ON payroll_lines
+        WHEN (SELECT status FROM payroll_periods WHERE id = OLD.payroll_period_id) IN ('approved', 'paid', 'voided')
+        BEGIN
+          SELECT RAISE(ABORT, 'approved payroll lines are immutable');
+        END;
+      `);
+    },
+  },
+  {
+    version: 129,
+    name: 'employee_staff_order_snapshots',
+    up: () => {
+      const addColumn = (table: string, column: string, definition: string) => {
+        if (!getColumns(db, table).includes(column)) {
+          db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+        }
+      };
+      addColumn('orders', 'staff_employee_id', 'TEXT REFERENCES employees(id) ON DELETE RESTRICT');
+      addColumn(
+        'orders',
+        'staff_regular_total',
+        'REAL NOT NULL DEFAULT 0 CHECK (staff_regular_total >= 0)',
+      );
+      addColumn(
+        'orders',
+        'staff_discount_total',
+        'REAL NOT NULL DEFAULT 0 CHECK (staff_discount_total >= 0)',
+      );
+      addColumn(
+        'orders',
+        'staff_payable_total',
+        'REAL NOT NULL DEFAULT 0 CHECK (staff_payable_total >= 0)',
+      );
+      addColumn('order_items', 'staff_regular_unit_price', 'REAL');
+      addColumn('order_items', 'staff_pricing_mode', 'TEXT');
+      addColumn('order_items', 'staff_pricing_value', 'REAL');
+      addColumn(
+        'order_items',
+        'staff_discount_amount',
+        'REAL NOT NULL DEFAULT 0 CHECK (staff_discount_amount >= 0)',
+      );
+      addColumn('order_items', 'staff_payable_unit_price', 'REAL');
+      db.exec(
+        'CREATE INDEX IF NOT EXISTS idx_orders_staff_employee ON orders(staff_employee_id, created_at)',
+      );
+    },
+  },
 ];
 
 export function backfillWhatsAppMessageAttempts(

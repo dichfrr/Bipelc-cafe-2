@@ -108,6 +108,7 @@ import {
 } from '../services/scheduled-orders';
 import { ROLE_ACCESS, hasRole } from '../../shared/role-permissions';
 import { isTerminalItemStatus } from '../../shared/order-item-status';
+import { businessDateForInstant } from '../../shared/business-date';
 import { parseCategoryIds } from './auth';
 import { getCurrencyFractionDigits, getCurrencyMinorUnitFactor } from '../countries';
 import {
@@ -1293,6 +1294,7 @@ function insertOrderItems(
 
 interface EditableOrderRow extends EngineChargeOrderRow {
   status: string;
+  staff_employee_id?: string | null;
   customer_id: string | null;
   online_platform: string | null;
   subtotal: number;
@@ -1354,6 +1356,54 @@ interface OrderItemRow {
   inventory_variant_id: string | null;
   recipe_snapshot: string | null;
   updated_at: string;
+}
+
+function reverseStaffOrderLedger(
+  db: ReturnType<typeof getDatabase>,
+  orderId: string | number,
+  employeeId: string,
+  requestedAmount: number | null,
+  actorUserId: string,
+  idempotencyKey: string,
+  description: string,
+): void {
+  if (db.prepare('SELECT 1 FROM employee_ledger WHERE idempotency_key = ?').get(idempotencyKey)) {
+    return;
+  }
+  const original = db
+    .prepare(
+      "SELECT currency, business_date FROM employee_ledger WHERE employee_id = ? AND source_type = 'order' AND source_id = ? AND entry_type = 'staff_order' ORDER BY created_at LIMIT 1",
+    )
+    .get(employeeId, String(orderId)) as { currency: string; business_date: string } | undefined;
+  if (!original) return;
+  const balance = Number(
+    (
+      db
+        .prepare(
+          "SELECT COALESCE(SUM(CASE WHEN direction = 'debit' THEN amount ELSE -amount END), 0) AS balance FROM employee_ledger WHERE employee_id = ? AND source_type = 'order' AND source_id = ?",
+        )
+        .get(employeeId, String(orderId)) as any
+    ).balance || 0,
+  );
+  const amount = Math.min(
+    Math.max(0, balance),
+    requestedAmount == null ? Math.max(0, balance) : Math.max(0, requestedAmount),
+  );
+  if (amount <= 0) return;
+  db.prepare(
+    "INSERT INTO employee_ledger (id, employee_id, entry_type, direction, amount, currency, business_date, source_type, source_id, idempotency_key, description, actor_user_id, created_at) VALUES (?, ?, 'order_reversal', 'credit', ?, ?, ?, 'order', ?, ?, ?, ?, ?)",
+  ).run(
+    randomUUID(),
+    employeeId,
+    amount,
+    original.currency,
+    original.business_date,
+    String(orderId),
+    idempotencyKey,
+    description,
+    actorUserId,
+    now(),
+  );
 }
 
 function cancelOrderItemAndRestoreStock(
@@ -1929,6 +1979,7 @@ router.post(
       const {
         table_id,
         customer_id,
+        staff_employee_id,
         type,
         guest_count,
         special_instructions,
@@ -1983,6 +2034,20 @@ router.post(
           );
       }
 
+      const staffEmployeeId = typeof staff_employee_id === 'string' ? staff_employee_id.trim() : '';
+      if (
+        staff_employee_id !== undefined &&
+        staff_employee_id !== null &&
+        (!staffEmployeeId || staffEmployeeId.length > 128)
+      ) {
+        return res.status(400).json({ error: 'Invalid staff employee selection' });
+      }
+      if (staffEmployeeId && (type !== 'takeaway' || table_id || customer_id)) {
+        return res
+          .status(400)
+          .json({ error: 'Staff orders must be takeaway orders without a table or customer' });
+      }
+
       if (
         dispatch_policy !== undefined &&
         dispatch_policy !== null &&
@@ -1999,6 +2064,9 @@ router.post(
           );
       }
       const isOnPayment = dispatch_policy === 'on_payment';
+      if (staffEmployeeId && isOnPayment) {
+        return res.status(400).json({ error: 'Staff orders cannot be sent to a payment counter' });
+      }
       if (isOnPayment && type === 'delivery') {
         return res
           .status(400)
@@ -2202,6 +2270,9 @@ router.post(
         });
       }
       const isScheduledCreation = Boolean(scheduledOrderMeta);
+      if (staffEmployeeId && isScheduledCreation) {
+        return res.status(400).json({ error: 'Staff orders cannot be scheduled' });
+      }
       const shouldDeferRelease = isScheduledCreation || isOnPayment;
 
       // Free text that ends up printed on a courier slip, so it is capped and
@@ -2334,6 +2405,27 @@ router.post(
             });
           }
         }
+        let staffPolicy: Record<string, any> | null = null;
+        if (staffEmployeeId) {
+          const staffEmployee = db
+            .prepare(
+              'SELECT id, employment_status FROM employees WHERE id = ? AND archived_at IS NULL',
+            )
+            .get(staffEmployeeId) as { id: string; employment_status: string } | undefined;
+          if (!staffEmployee || staffEmployee.employment_status !== 'active') {
+            throw Object.assign(new Error('Selected employee is not active'), { statusCode: 404 });
+          }
+          staffPolicy =
+            (db
+              .prepare('SELECT * FROM employee_staff_policies WHERE employee_id = ?')
+              .get(staffEmployeeId) as Record<string, any> | undefined) || null;
+          if (!staffPolicy || Number(staffPolicy.staff_orders_enabled) !== 1) {
+            throw Object.assign(new Error('Staff orders are disabled for this employee'), {
+              statusCode: 409,
+            });
+          }
+        }
+
         // Generate order number inside transaction to prevent race conditions
         const orderNumber = generateOrderNumber();
 
@@ -2413,6 +2505,12 @@ router.post(
           );
 
         const orderId = orderResult.lastInsertRowid;
+        if (staffEmployeeId) {
+          db.prepare('UPDATE orders SET staff_employee_id = ? WHERE id = ?').run(
+            staffEmployeeId,
+            orderId,
+          );
+        }
 
         let subtotal = 0;
         let totalTax = 0;
@@ -2441,6 +2539,9 @@ router.post(
           deduction: ReturnType<typeof resolveInventoryDeduction>;
           itemSubtotal: number;
           itemId: string;
+          staffPricing: { pricing_mode: string; pricing_value: number } | null;
+          staffDiscountAmount: number;
+          regularSubtotal: number;
         }> = [];
 
         for (let idx = 0; idx < items.length; idx++) {
@@ -2466,6 +2567,38 @@ router.post(
             ? variantUnitPrice(variant, isOnlineOrder)
             : parseFloat(product.price);
           const menuUnitPrice = unitPrice;
+          let staffPricing: { pricing_mode: string; pricing_value: number } | null = null;
+          let staffDiscountAmount = 0;
+          if (staffEmployeeId) {
+            if (item.price_override !== undefined && item.price_override !== null) {
+              throw Object.assign(
+                new Error('Manual price overrides are not allowed on staff orders'),
+                {
+                  statusCode: 403,
+                  diagnosticCode: 'STAFF_ORDER_PRICE_OVERRIDE_FORBIDDEN',
+                },
+              );
+            }
+            const pricingAt = now();
+            const rule = db
+              .prepare(
+                'SELECT pricing_mode, pricing_value FROM employee_item_pricing WHERE employee_id = ? AND product_id = ? AND (starts_at IS NULL OR starts_at <= ?) AND (ends_at IS NULL OR ends_at > ?) ORDER BY starts_at DESC, created_at DESC LIMIT 1',
+              )
+              .get(staffEmployeeId, product.id, pricingAt, pricingAt) as
+              | { pricing_mode: string; pricing_value: number }
+              | undefined;
+            if (rule) {
+              staffPricing = rule;
+              const value = Number(rule.pricing_value);
+              if (rule.pricing_mode === 'fixed') unitPrice = value;
+              else if (rule.pricing_mode === 'percentage_discount')
+                unitPrice = menuUnitPrice * (1 - value / 100);
+              else if (rule.pricing_mode === 'amount_discount')
+                unitPrice = Math.max(0, menuUnitPrice - value);
+              else if (rule.pricing_mode === 'free') unitPrice = 0;
+              staffDiscountAmount = Math.max(0, menuUnitPrice - unitPrice) * quantity;
+            }
+          }
           let priceOverride: PriceOverrideInput | null = null;
           if (item.price_override !== undefined && item.price_override !== null) {
             if (!hasPermission(authenticatedUserId, ITEM_PRICE_OVERRIDE_PERMISSION)) {
@@ -2491,6 +2624,7 @@ router.post(
           }
 
           let itemSubtotal = unitPrice * quantity;
+          let addonSubtotal = 0;
           if (item.addons && Array.isArray(item.addons)) {
             for (const addon of item.addons) {
               if (!addon) continue;
@@ -2509,9 +2643,12 @@ router.post(
                 }
               }
               const addonQty = addon.quantity || 1;
-              itemSubtotal += (addon.price || 0) * addonQty * quantity;
+              const addonAmount = (addon.price || 0) * addonQty * quantity;
+              addonSubtotal += addonAmount;
+              itemSubtotal += addonAmount;
             }
           }
+          const regularSubtotal = menuUnitPrice * quantity + addonSubtotal;
           itemSubtotal = Math.max(0, itemSubtotal - itemDiscount);
 
           const itemId = String(item.id || item.product_id || idx + 1);
@@ -2526,6 +2663,9 @@ router.post(
             deduction,
             itemSubtotal,
             itemId,
+            staffPricing,
+            staffDiscountAmount,
+            regularSubtotal,
           });
         }
 
@@ -2581,6 +2721,8 @@ router.post(
             priceOverride,
             deduction,
             itemSubtotal,
+            staffPricing,
+            staffDiscountAmount,
           } = validatedItems[idx];
           const taxResult = documentTaxResults[idx];
 
@@ -2638,6 +2780,18 @@ router.post(
             productRequiresKitchen(product) ? 1 : 0,
           );
           insertOrderItemAddons(db, insertItemResult.lastInsertRowid, item.addons, itemCreatedAt);
+          if (staffEmployeeId) {
+            db.prepare(
+              'UPDATE order_items SET staff_regular_unit_price = ?, staff_pricing_mode = ?, staff_pricing_value = ?, staff_discount_amount = ?, staff_payable_unit_price = ? WHERE id = ?',
+            ).run(
+              menuUnitPrice,
+              staffPricing?.pricing_mode || 'regular',
+              staffPricing?.pricing_value ?? 0,
+              staffDiscountAmount,
+              unitPrice,
+              insertItemResult.lastInsertRowid,
+            );
+          }
           if (priceOverride) {
             markItemPriceOverridden(db, insertItemResult.lastInsertRowid, {
               originalUnitPrice: menuUnitPrice,
@@ -2711,9 +2865,17 @@ router.post(
         }
         const roundOff = 0;
 
+        const staffRegularTotal = staffEmployeeId
+          ? validatedItems.reduce((sum, item) => sum + item.regularSubtotal, 0)
+          : 0;
+        const staffDiscountTotal = staffEmployeeId
+          ? validatedItems.reduce((sum, item) => sum + item.staffDiscountAmount, 0)
+          : 0;
+
         db.prepare(`
         UPDATE orders SET subtotal = ?, tax_amount = ?, tax_breakdown = ?, tax_snapshot = ?, total = ?,
-          service_charge = ?, packaging_charge = ?, charges_breakdown = ?, round_off = ?, updated_at = ? WHERE id = ?
+          service_charge = ?, packaging_charge = ?, charges_breakdown = ?, round_off = ?,
+          staff_regular_total = ?, staff_discount_total = ?, staff_payable_total = ?, updated_at = ? WHERE id = ?
       `).run(
           subtotal,
           taxRollup.taxAmount,
@@ -2724,9 +2886,111 @@ router.post(
           appliedPackagingCharge,
           engineColumns ? serializeAppliedCharges(resolvedCharges.charges) : null,
           roundOff,
+          staffRegularTotal,
+          staffDiscountTotal,
+          staffEmployeeId ? total : 0,
           now(),
           orderId,
         );
+
+        if (staffEmployeeId && staffPolicy) {
+          const currency = getTenantCurrency();
+          const businessDate = businessDateForInstant({
+            instant: new Date(),
+            timezone: getSettingValue('timezone') || 'UTC',
+            startTime: getSettingValue('business_day_start_time') || '00:00',
+          });
+          const monthStart = businessDate.slice(0, 7) + '-01';
+          const balance = Number(
+            (
+              db
+                .prepare(
+                  "SELECT COALESCE(SUM(CASE WHEN direction = 'debit' THEN amount ELSE -amount END), 0) AS balance FROM employee_ledger WHERE employee_id = ? AND currency = ?",
+                )
+                .get(staffEmployeeId, currency) as any
+            ).balance || 0,
+          );
+          const spendForRange = (startDate: string, endDate: string) =>
+            Number(
+              (
+                db
+                  .prepare(
+                    "SELECT COALESCE(SUM(CASE WHEN direction = 'debit' THEN amount ELSE -amount END), 0) AS spent FROM employee_ledger WHERE employee_id = ? AND currency = ? AND business_date >= ? AND business_date <= ? AND entry_type IN ('staff_order', 'order_reversal')",
+                  )
+                  .get(staffEmployeeId, currency, startDate, endDate) as any
+              ).spent || 0,
+            );
+          const dailySpend = spendForRange(businessDate, businessDate);
+          const monthlySpend = spendForRange(monthStart, businessDate);
+          const exceeded: string[] = [];
+          if (
+            Number(staffPolicy.outstanding_limit_enabled) === 1 &&
+            balance + total > Number(staffPolicy.outstanding_limit)
+          )
+            exceeded.push('outstanding');
+          if (
+            Number(staffPolicy.daily_limit_enabled) === 1 &&
+            dailySpend + total > Number(staffPolicy.daily_limit)
+          )
+            exceeded.push('daily');
+          if (
+            Number(staffPolicy.monthly_limit_enabled) === 1 &&
+            monthlySpend + total > Number(staffPolicy.monthly_limit)
+          )
+            exceeded.push('monthly');
+          if (exceeded.length) {
+            const reason =
+              typeof body.staff_order_override_reason === 'string'
+                ? body.staff_order_override_reason.trim().slice(0, 500)
+                : '';
+            if (
+              Number(staffPolicy.allow_manager_override) !== 1 ||
+              !hasPermission(authenticatedUserId, 'staff.privileged.manage') ||
+              reason.length < 10
+            ) {
+              throw Object.assign(new Error('Staff-order limit reached: ' + exceeded.join(', ')), {
+                statusCode: 409,
+                code: 'STAFF_ORDER_LIMIT_REACHED',
+              });
+            }
+            db.prepare(
+              'INSERT INTO employee_audit_log (id, employee_id, actor_user_id, action, before_json, after_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            ).run(
+              randomUUID(),
+              staffEmployeeId,
+              authenticatedUserId,
+              'staff_order_limit_overridden',
+              JSON.stringify({ balance, daily_spend: dailySpend, monthly_spend: monthlySpend }),
+              JSON.stringify({ order_id: String(orderId), amount: total, exceeded, reason }),
+              now(),
+            );
+          }
+          db.prepare(
+            "INSERT INTO employee_ledger (id, employee_id, entry_type, direction, amount, currency, business_date, source_type, source_id, idempotency_key, description, actor_user_id, created_at) VALUES (?, ?, 'staff_order', 'debit', ?, ?, ?, 'order', ?, ?, ?, ?, ?)",
+          ).run(
+            randomUUID(),
+            staffEmployeeId,
+            total,
+            currency,
+            businessDate,
+            String(orderId),
+            'staff-order:' + String(orderId),
+            'Staff order ' + orderNumber,
+            authenticatedUserId,
+            now(),
+          );
+          recordOrderAudit(db, {
+            orderId: Number(orderId),
+            actorUserId: authenticatedUserId,
+            action: 'staff_order_created',
+            details: {
+              employee_id: staffEmployeeId,
+              payable_total: total,
+              regular_total: staffRegularTotal,
+              discount_total: staffDiscountTotal,
+            },
+          });
+        }
 
         if (table_id && type === 'dine_in') {
           db.prepare("UPDATE tables SET status = 'occupied', updated_at = ? WHERE id = ?").run(
@@ -2865,7 +3129,9 @@ router.post(
               ? { ...error.refusal }
               : undefined,
         ),
-        ...(error.code === 'MULTI_COUNTER_DISABLED' || error.code === 'SCHEDULED_ORDERS_DISABLED'
+        ...(error.code === 'MULTI_COUNTER_DISABLED' ||
+        error.code === 'SCHEDULED_ORDERS_DISABLED' ||
+        error.code === 'STAFF_ORDER_LIMIT_REACHED'
           ? { code: error.code }
           : {}),
       });
@@ -3043,6 +3309,12 @@ router.post(
       const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(req.params.id) as any;
       if (!order) {
         return res.status(404).json({ error: 'Order not found' });
+      }
+      if (order.staff_employee_id) {
+        return res.status(409).json({
+          error: 'Staff orders cannot be appended to; cancel and place a new staff order',
+          code: 'STAFF_ORDER_IMMUTABLE',
+        });
       }
 
       // Return stored idempotent replay if already processed.
@@ -4023,6 +4295,17 @@ router.patch(
             db.prepare(
               'UPDATE orders SET status = ?, cancelled_at = ?, cancellation_reason = ?, updated_at = ? WHERE id = ?',
             ).run(status, nowStr, reason, nowStr, req.params.id);
+            if (currentOrder.staff_employee_id) {
+              reverseStaffOrderLedger(
+                db,
+                req.params.id as string,
+                String(currentOrder.staff_employee_id),
+                null,
+                authUser.userId,
+                'staff-order-reversal:' + String(req.params.id) + ':cancel',
+                'Staff order cancelled',
+              );
+            }
             // Only free table if explicitly requested (default: true for backward compatibility)
             if (currentOrder.table_id && free_table !== false) {
               db.prepare("UPDATE tables SET status = 'available', updated_at = ? WHERE id = ?").run(
@@ -4109,6 +4392,12 @@ router.patch(
       const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(req.params.id) as any;
       if (!order) {
         return res.status(404).json({ error: 'Order not found' });
+      }
+      if (order.staff_employee_id) {
+        return res.status(409).json({
+          error: 'Staff orders cannot be assigned to customers',
+          code: 'STAFF_ORDER_IMMUTABLE',
+        });
       }
 
       const { customer_id } = req.body;
@@ -4626,6 +4915,12 @@ const handleOrderDiscount = asyncHandler(async (req: Request, res: Response) => 
     const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(req.params.id) as any;
     if (!order) {
       return res.status(404).json({ error: 'Order not found' });
+    }
+    if (order.staff_employee_id) {
+      return res.status(409).json({
+        error: 'Staff-order pricing is controlled by employee pricing rules',
+        code: 'STAFF_ORDER_IMMUTABLE',
+      });
     }
     try {
       assertScheduledOrderUnpaidForEdit(db, req.params.id as string, order);
@@ -5242,6 +5537,12 @@ const handleItemDiscount = asyncHandler(async (req: Request, res: Response) => {
     if (!order) {
       return res.status(404).json({ error: 'Order not found' });
     }
+    if (order.staff_employee_id) {
+      return res.status(409).json({
+        error: 'Staff-order pricing is controlled by employee pricing rules',
+        code: 'STAFF_ORDER_IMMUTABLE',
+      });
+    }
     try {
       assertScheduledOrderUnpaidForEdit(db, req.params.id as string, order);
     } catch (err: unknown) {
@@ -5790,6 +6091,12 @@ const handleItemPriceOverride = asyncHandler(async (req: Request, res: Response)
         | undefined;
       if (!currentOrder) {
         throw Object.assign(new Error('Order not found'), { statusCode: 404 });
+      }
+      if (currentOrder.staff_employee_id) {
+        throw Object.assign(
+          new Error('Staff-order pricing is controlled by employee pricing rules'),
+          { statusCode: 409, code: 'STAFF_ORDER_IMMUTABLE' },
+        );
       }
       if (['completed', 'cancelled'].includes(currentOrder.status)) {
         throw Object.assign(new Error('Cannot override prices on a completed or cancelled order'), {
@@ -6541,6 +6848,18 @@ router.patch(
           );
         }
 
+        if (currentOrder.staff_employee_id) {
+          reverseStaffOrderLedger(
+            db,
+            orderId,
+            String(currentOrder.staff_employee_id),
+            orderCancelled ? null : Number(currentItem.total || 0),
+            actorId,
+            'staff-order-reversal:' + String(orderId) + ':' + String(itemId),
+            orderCancelled ? 'Staff order fully cancelled' : 'Staff order item cancelled',
+          );
+        }
+
         syncUnpaidBillsForOrder(
           db,
           orderId,
@@ -6689,6 +7008,12 @@ router.patch(
           | EditableOrderRow
           | undefined;
         if (!currentOrder) throw Object.assign(new Error('Order not found'), { statusCode: 404 });
+        if (currentOrder.staff_employee_id) {
+          throw Object.assign(
+            new Error('Staff orders cannot be edited; cancel and place a new staff order'),
+            { statusCode: 409, code: 'STAFF_ORDER_IMMUTABLE' },
+          );
+        }
         const oldItem = db
           .prepare('SELECT * FROM order_items WHERE id = ? AND order_id = ?')
           .get(itemId, orderId) as OrderItemRow | undefined;
@@ -7189,6 +7514,12 @@ router.patch(
           .get(itemId, orderId) as any;
         if (!currentItem || !currentOrder) {
           throw Object.assign(new Error('Item or order not found'), { statusCode: 404 });
+        }
+        if (currentOrder.staff_employee_id) {
+          throw Object.assign(
+            new Error('A cancelled staff-order item cannot be restored; place a new staff order'),
+            { statusCode: 409, code: 'STAFF_ORDER_IMMUTABLE' },
+          );
         }
         const actor = db
           .prepare('SELECT id FROM users WHERE id = ? AND is_active = 1')

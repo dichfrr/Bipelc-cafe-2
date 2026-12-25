@@ -353,7 +353,7 @@ test('sidebar renders one localized primary navigation landmark wrapping nav lin
     );
     await expect(profileTrigger).toBeVisible();
     await profileTrigger.click();
-    await expect(page.getByRole('menuitem', { name: 'Support' })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Support' })).toHaveCount(0);
     await expect(page.getByRole('menuitem', { name: 'Logout' })).toBeVisible();
     await expect(primaryNav.getByRole('menuitem')).toHaveCount(0);
     await page.keyboard.press('Escape');

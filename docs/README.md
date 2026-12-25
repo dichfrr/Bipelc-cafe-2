@@ -1,11 +1,11 @@
-# FloCafe documentation
+# Bipelc Cafe documentation
 
 `docs/` describes the current supported system: how it is put together, what contracts it holds,
 and how to perform a recurring task against it. It does not preserve development history. Plans,
 research notes, audits, verification transcripts, and future proposals live in issues, pull
 requests, and git history.
 
-**Current code and tests define what FloCafe does.** Existing documentation is research material,
+**Current code and tests define what Bipelc Cafe does.** Existing documentation is research material,
 not authority. When code and documentation disagree, the code wins and the documentation is wrong.
 Before writing a behavioral claim, verify it against the code, the tests, or the configuration.
 
@@ -24,6 +24,8 @@ tree.
 
 ## Architecture
 
+- [Integrated people and payroll design](architecture/bipelc-integrated-people-payroll.md)
+
 How the system is put together and why its boundaries sit where they do.
 
 | Page | Subject |
@@ -41,6 +43,7 @@ How the system is put together and why its boundaries sit where they do.
 | [taxation.md](architecture/taxation.md) | The single tax calculation path, category resolution, rounding, and pack activation. |
 | [order-lifecycle.md](architecture/order-lifecycle.md) | Held carts, order pricing, discounts, bill generation, payments, settlement, and refunds. |
 | [cloud-integrations.md](architecture/cloud-integrations.md) | The optional network features, what each talks to, and how each degrades offline. |
+| [bipelc-integrated-people-payroll.md](architecture/bipelc-integrated-people-payroll.md) | Design and acceptance gates for the planned employee finance and payroll release. |
 
 ## Reference
 
@@ -71,6 +74,8 @@ Recurring procedures with an outcome.
 
 ## Maintainers
 
+- [Windows update flow and in-place upgrade checks](bipelc-updates.md)
+
 Procedures for people with release credentials.
 
 | Page | Subject |
@@ -78,6 +83,7 @@ Procedures for people with release credentials.
 | [releases.md](maintainers/releases.md) | Channels, promotion, artifact naming, and the manual pre-release checks. |
 | [mac-app-store.md](maintainers/mac-app-store.md) | The Mac App Store workflow, its secrets, and its release notes. |
 | [upgrade-testing.md](maintainers/upgrade-testing.md) | What an upgrade test proves, and the platforms CI cannot cover. |
+| [bipelc-updates.md](bipelc-updates.md) | Windows update channel, release artifacts, and in-place upgrade verification. |
 
 ## Architecture decisions
 

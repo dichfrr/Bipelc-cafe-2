@@ -723,7 +723,7 @@ console.log('\n✅ Test 1b2: Arabic shaping capability gate');
   assert(
     'mixed Arabic warnings show the shaping remedy',
     toastMessages.length === 1 &&
-      toastMessages[0].includes('Enable "Printer supports Arabic/Persian shaping"'),
+      toastMessages[0].includes('چاپگر شما نتوانست متن فارسی/عربی را چاپ کند'),
   );
   const merchantFallbackWarning = templateWarnings.makeBillTemplateFallbackWarning(
     '{"source":"merchant","id":"merchant-1"}',
@@ -747,8 +747,8 @@ console.log('\n✅ Test 1b2: Arabic shaping capability gate');
   assert(
     'locale warnings use actionable language-load guidance',
     toastMessages.length === 3 &&
-      toastMessages[2].includes('Print language bundle(s) "de"') &&
-      !toastMessages[2].includes('line was not printed'),
+      toastMessages[2].includes('بارگذاری بسته‌های زبان چاپ «de» ممکن نشد') &&
+      !toastMessages[2].includes('خط چاپ نشد'),
   );
 
   // The full receipt path threads the flag into the encoder.
@@ -1407,7 +1407,7 @@ console.log('\n✅ Test 3d: Trim decimals hides only trailing .00');
 }
 
 console.log(
-  '\n✅ Test 3e: Thermal receipt ignores a stale stored currency symbol (docs/architecture/regional-settings.md, third surface)',
+  '\n✅ Test 3e: Thermal receipt ignores a stale stored currency symbol (regional settings docs)',
 );
 {
   // country/currency say MAD, but a stale stored symbol from a prior INR
@@ -2102,7 +2102,12 @@ console.log(
   for (const enc of encoders) {
     for (const useUnicode of [false, true]) {
       const warnings: Array<{ field: string; text: string; message: string }> = [];
-      const bytes = enc.fn(frontendBill, frontendTenant, { useUnicode }, warnings);
+      const bytes = enc.fn(
+        frontendBill,
+        frontendTenant,
+        { useUnicode, languages: ['en'] },
+        warnings,
+      );
       const text = Buffer.from(bytes).toString('utf8');
 
       assert(
@@ -2295,7 +2300,7 @@ console.log(
     const narrow = buildClassicReceiptBytes(
       frontendBill,
       frontendTenant,
-      { paperWidth: 58, useUnicode },
+      { paperWidth: 58, useUnicode, languages: ['en'] },
       narrowWarnings,
     );
     const visibleLines = visibleRawPrinterLines(narrow);

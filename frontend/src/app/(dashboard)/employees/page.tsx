@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import api from '@/lib/api';
 import { useAuthStore } from '@/store/auth';
 import { tenantCan } from '@/lib/permissions';
@@ -165,14 +166,22 @@ export default function EmployeesPage() {
             )}
           </p>
         </div>
-        {canWrite && (
-          <button
-            onClick={startCreate}
-            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/payroll"
+            className="rounded-lg border border-border px-4 py-2 text-sm font-semibold"
           >
-            {tr('Add employee', 'افزودن کارمند')}
-          </button>
-        )}
+            {tr('Contracts & payroll', 'قراردادها و حقوق')}
+          </Link>
+          {canWrite && (
+            <button
+              onClick={startCreate}
+              className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+            >
+              {tr('Add employee', 'افزودن کارمند')}
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
@@ -248,6 +257,12 @@ export default function EmployeesPage() {
                     <div className="flex gap-2">
                       {canWrite && (
                         <>
+                          <Link
+                            href={`/employee-finance?employee=${employee.id}`}
+                            className="rounded-md border border-border px-2 py-1"
+                          >
+                            {tr('Finance', 'حساب پرسنل')}
+                          </Link>
                           <button
                             onClick={() => startEdit(employee)}
                             className="rounded-md border border-border px-2 py-1"

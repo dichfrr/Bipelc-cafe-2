@@ -24,6 +24,9 @@ import { readSetting, writeSetting } from './helpers/kitchen-fixture';
  * restored.
  */
 
+const UNKNOWN_PAYMENT_OUTCOME =
+  'Bipelc Cafe could not confirm whether the order or payment was saved.';
+
 const managerHeaders = {
   Authorization: `Bearer ${getE2eToken('e2e-manager', 'manager@flo.local', 'manager')}`,
 };
@@ -974,9 +977,7 @@ test.describe('equal share payments', () => {
     await page.getByRole('button', { name: /^Pay / }).click();
     await page.getByRole('button', { name: 'Pay', exact: true }).click();
     await expect(
-      page
-        .getByRole('alert')
-        .filter({ hasText: 'FloCafe could not confirm whether the order or payment was saved.' }),
+      page.getByRole('alert').filter({ hasText: UNKNOWN_PAYMENT_OUTCOME }),
     ).toBeVisible();
 
     // Nothing advanced: same amount, same count, same application.
@@ -1037,9 +1038,7 @@ test.describe('equal share payments', () => {
     await page.getByRole('button', { name: /^Pay / }).click();
     await page.getByRole('button', { name: 'Pay', exact: true }).click();
     await expect(
-      page
-        .getByRole('alert')
-        .filter({ hasText: 'FloCafe could not confirm whether the order or payment was saved.' }),
+      page.getByRole('alert').filter({ hasText: UNKNOWN_PAYMENT_OUTCOME }),
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Close' })).toBeDisabled();
 

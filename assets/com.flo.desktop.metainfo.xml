@@ -29,37 +29,10 @@
 
   <launchable type="desktop-id">flocafe.desktop</launchable>
 
-  <url type="homepage">https://flopos.com</url>
-  <url type="vcs-browser">https://github.com/FreeOpenSourcePOS/FloCafe</url>
-  <url type="bugtracker">https://github.com/FreeOpenSourcePOS/FloCafe/issues</url>
-  <url type="help">https://github.com/FreeOpenSourcePOS/FloCafe/discussions</url>
 
-  <screenshots>
-    <screenshot type="default">
-      <image>https://raw.githubusercontent.com/FreeOpenSourcePOS/FloCafe/main/docs/images/flo-cafe-pos.webp</image>
-      <caption>Point of Sale interface</caption>
-    </screenshot>
-  </screenshots>
 
   <content_rating type="oars-1.1" />
 
-  <releases>
-    <release version="2.0.5" date="2026-07-23">
-      <description>
-        <p>Multi-arch Linux distribution publishing: snap-store + AppImageHub auto-discovery + arm64 AppImage, deb, rpm, snap. Migrated snap config to core24 + GNOME extension. Fixed strict-confinement plug list (network-bind, screen-inhibit-control). Release history after this point is appended automatically by `scripts/update-metainfo.js` at release time.</p>
-      </description>
-    </release>
-    <release version="2.0.4" date="2026-07-23">
-      <description>
-        <p>Fixed: Paying a prepaid order in full marks it completed immediately. Standalone KDS item status changes broadcast live over WebSockets. Removed unused customer deletion endpoint. Added keep-me-logged-in option, payment method breakdown in dashboard, and cart editing improvements.</p>
-      </description>
-    </release>
-    <release version="1.7.1" date="2025-01-01">
-      <description>
-        <p>Latest release with Linux improvements and bug fixes.</p>
-      </description>
-    </release>
-  </releases>
 
   <supports>
     <control>pointing</control>
@@ -76,4 +49,5 @@
     <keyword>thermal printer</keyword>
     <keyword>kitchen display</keyword>
   </keywords>
+  <releases/>
 </component>

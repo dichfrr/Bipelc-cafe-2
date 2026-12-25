@@ -10,7 +10,7 @@ Bipelc Cafe desktop releases are published from the `main` branch by the
    installer plus the `latest.yml` and blockmap files required by
    `electron-updater`.
 3. The workflow publishes those files as a GitHub Release in
-   `dichfrr/FloCafe`.
+   `dichfrr/Bipelc-cafe-2`.
 4. Packaged Windows installations check the stable release channel. Users can
    download an available update from the in-app update prompt and restart to
    install it.
