@@ -278,6 +278,71 @@ async function main() {
       assertEqual(res.data.order.status, 'cancelled', 'pending order status becomes cancelled');
     }
 
+    // ── Staff-order cancellation reverses employee debt ────────────────
+    console.log('\nStaff-order cancellation reverses employee debt');
+    {
+      const db = getDatabase();
+      const employeeId = 'employee-cancel-ledger';
+      db.prepare(`
+        INSERT INTO employees (
+          id, employee_number, first_name, last_name, employment_status, created_at, updated_at
+        ) VALUES (?, ?, 'Test', 'Employee', 'active', ?, ?)
+      `).run(employeeId, 'EMP-CANCEL-LEDGER', now(), now());
+      db.prepare(`
+        INSERT INTO employee_finance_policy (
+          employee_id, enabled, daily_limit_minor, monthly_limit_minor, debt_limit_minor, updated_at
+        ) VALUES (?, 1, 50000, 200000, 100000, ?)
+      `).run(employeeId, now());
+      db.prepare(`
+        INSERT INTO orders (
+          order_number, employee_id, type, status, subtotal, total, created_at, updated_at
+        ) VALUES ('ORD-STAFF-CANCEL', ?, 'takeaway', 'pending', 100, 100, ?, ?)
+      `).run(employeeId, now(), now());
+      const staffOrder = db.prepare(
+        "SELECT id FROM orders WHERE order_number = 'ORD-STAFF-CANCEL'",
+      ).get() as any;
+      db.prepare(`
+        INSERT INTO employee_ledger (
+          id, employee_id, entry_type, amount_minor, note, reference, created_by, created_at
+        ) VALUES ('staff-consumption-cancel-test', ?, 'consumption', 10000, 'Staff POS order', ?, ?, ?)
+      `).run(employeeId, String(staffOrder.id), managerUserId, now());
+
+      const cancelled = await request(baseUrl, `/api/orders/${staffOrder.id}/status`, {
+        method: 'PATCH',
+        headers: { Authorization: authHeader },
+        body: JSON.stringify({ status: 'cancelled', reason: 'Regression test' }),
+      });
+      assertEqual(cancelled.status, 200, 'staff order cancellation succeeds');
+      const balance = db.prepare(`
+        SELECT COALESCE(SUM(CASE
+          WHEN entry_type IN ('consumption', 'debit', 'adjustment_debit') THEN amount_minor
+          ELSE -amount_minor
+        END), 0) AS total
+        FROM employee_ledger WHERE employee_id = ?
+      `).get(employeeId) as any;
+      assertEqual(balance.total, 0, 'cancelled staff order no longer contributes to employee debt');
+      const reversal = db.prepare(`
+        SELECT COUNT(*) AS count, COALESCE(SUM(amount_minor), 0) AS total
+        FROM employee_ledger
+        WHERE employee_id = ? AND entry_type = 'payment'
+          AND reference = ?
+      `).get(employeeId, 'staff-order-cancel:' + String(staffOrder.id)) as any;
+      assertEqual(reversal.count, 1, 'cancellation writes exactly one reversal ledger entry');
+      assertEqual(reversal.total, 10000, 'reversal equals the original staff consumption');
+      const retry = await request(baseUrl, `/api/orders/${staffOrder.id}/status`, {
+        method: 'PATCH',
+        headers: { Authorization: authHeader },
+        body: JSON.stringify({ status: 'cancelled', reason: 'Retry' }),
+      });
+      assertEqual(retry.status, 200, 'repeated cancellation is safely idempotent');
+      const reversalCount = db.prepare(`
+        SELECT COUNT(*) AS count FROM employee_ledger
+        WHERE employee_id = ? AND entry_type = 'payment'
+          AND reference = ?
+      `).get(employeeId, 'staff-order-cancel:' + String(staffOrder.id)) as any;
+      assertEqual(reversalCount.count, 1, 'retry does not duplicate the employee ledger reversal');
+    }
+
     // ── Test 2: Cancel preparing order without PIN (should fail) ────────
     console.log('\n2. Cancel preparing order without PIN (should fail)');
     {
