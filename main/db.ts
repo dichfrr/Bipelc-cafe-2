@@ -10491,6 +10491,7 @@ export const MIGRATIONS: { version: number; name: string; up: () => void }[] = [
           bonus_minor INTEGER NOT NULL DEFAULT 0 CHECK (bonus_minor >= 0),
           advance_minor INTEGER NOT NULL DEFAULT 0 CHECK (advance_minor >= 0),
           deductions_minor INTEGER NOT NULL DEFAULT 0 CHECK (deductions_minor >= 0),
+          debt_deduction_minor INTEGER NOT NULL DEFAULT 0 CHECK (debt_deduction_minor >= 0),
           net_salary_minor INTEGER NOT NULL CHECK (net_salary_minor >= 0),
           status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','paid')),
           created_by TEXT,
