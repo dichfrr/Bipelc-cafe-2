@@ -25,6 +25,7 @@ import {
 import { matchSupportedPrinterProfile } from '../main/printers/profiles';
 import { getCountryByCode, getCurrencySymbol } from '../main/countries';
 import { GENERIC_THERMAL_CAPABILITIES } from '../shared/print/thermal-capabilities';
+import { usePosSettingsStore } from '../frontend/src/store/pos-settings';
 const ESC = 0x1b;
 const GS = 0x1d;
 const LF = 0x0a;
@@ -2098,6 +2099,8 @@ console.log(
     'tax-bill': ['IRR100,000.00', 'IRR10,000.00', 'IRR9,000.00', 'IRR99,000.00'],
   };
 
+  usePosSettingsStore.setState({ language: 'en' });
+
   for (const enc of encoders) {
     for (const useUnicode of [false, true]) {
       const warnings: Array<{ field: string; text: string; message: string }> = [];
@@ -2135,6 +2138,8 @@ console.log(
       );
     }
   }
+
+  usePosSettingsStore.setState({ language: 'fa' });
 
   const frontendPersianBill = {
     ...frontendBill,
