@@ -78,7 +78,7 @@ jobs:
             throw new Error('package.json build.publish configuration is missing');
           }
           pkg.build.publish.channel = 'beta';
-          fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + '\\n');
+          fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + '\n');
           console.log('Configured electron-builder publish channel: beta');
           NODE
 
