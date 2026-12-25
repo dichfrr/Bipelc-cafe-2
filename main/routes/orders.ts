@@ -2781,20 +2781,44 @@ router.post(
               });
             }
             const daily = db
-              .prepare(
-                "SELECT COALESCE(SUM(l.amount_minor - COALESCE((SELECT SUM(r.amount_minor) FROM employee_ledger r WHERE r.employee_id = l.employee_id AND r.entry_type = 'payment' AND (
-                  r.reference = 'staff-order-cancel:' || l.reference
-                  OR r.reference LIKE 'staff-order-refund:' || l.reference || ':%'
-                )), 0)), 0) AS total FROM employee_ledger l WHERE l.employee_id = ? AND l.entry_type = 'consumption' AND substr(l.created_at, 1, 10) = substr(?, 1, 10)",
-              )
+              .prepare(`
+                SELECT COALESCE(SUM(
+                  l.amount_minor - COALESCE((
+                    SELECT SUM(r.amount_minor)
+                    FROM employee_ledger r
+                    WHERE r.employee_id = l.employee_id
+                      AND r.entry_type = 'payment'
+                      AND (
+                        r.reference = 'staff-order-cancel:' || l.reference
+                        OR r.reference LIKE 'staff-order-refund:' || l.reference || ':%'
+                      )
+                  ), 0)
+                ), 0) AS total
+                FROM employee_ledger l
+                WHERE l.employee_id = ?
+                  AND l.entry_type = 'consumption'
+                  AND substr(l.created_at, 1, 10) = substr(?, 1, 10)
+              `)
               .get(staffEmployeeId, timestamp) as { total: number };
             const monthly = db
-              .prepare(
-                "SELECT COALESCE(SUM(l.amount_minor - COALESCE((SELECT SUM(r.amount_minor) FROM employee_ledger r WHERE r.employee_id = l.employee_id AND r.entry_type = 'payment' AND (
-                  r.reference = 'staff-order-cancel:' || l.reference
-                  OR r.reference LIKE 'staff-order-refund:' || l.reference || ':%'
-                )), 0)), 0) AS total FROM employee_ledger l WHERE l.employee_id = ? AND l.entry_type = 'consumption' AND substr(l.created_at, 1, 7) = substr(?, 1, 7)",
-              )
+              .prepare(`
+                SELECT COALESCE(SUM(
+                  l.amount_minor - COALESCE((
+                    SELECT SUM(r.amount_minor)
+                    FROM employee_ledger r
+                    WHERE r.employee_id = l.employee_id
+                      AND r.entry_type = 'payment'
+                      AND (
+                        r.reference = 'staff-order-cancel:' || l.reference
+                        OR r.reference LIKE 'staff-order-refund:' || l.reference || ':%'
+                      )
+                  ), 0)
+                ), 0) AS total
+                FROM employee_ledger l
+                WHERE l.employee_id = ?
+                  AND l.entry_type = 'consumption'
+                  AND substr(l.created_at, 1, 7) = substr(?, 1, 7)
+              `)
               .get(staffEmployeeId, timestamp) as { total: number };
             const balance = db
               .prepare(
