@@ -10448,6 +10448,63 @@ export const MIGRATIONS: { version: number; name: string; up: () => void }[] = [
       `);
     },
   },
+,
+  {
+    version: 128,
+    name: 'add_employee_finance_and_payroll',
+    up: () => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS employee_finance_policy (
+          employee_id TEXT PRIMARY KEY REFERENCES employees(id) ON DELETE CASCADE,
+          enabled INTEGER NOT NULL DEFAULT 0 CHECK (enabled IN (0,1)),
+          daily_limit_minor INTEGER CHECK (daily_limit_minor IS NULL OR daily_limit_minor >= 0),
+          monthly_limit_minor INTEGER CHECK (monthly_limit_minor IS NULL OR monthly_limit_minor >= 0),
+          debt_limit_minor INTEGER CHECK (debt_limit_minor IS NULL OR debt_limit_minor >= 0),
+          updated_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS employee_product_prices (
+          employee_id TEXT NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+          product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+          price_minor INTEGER NOT NULL DEFAULT 0 CHECK (price_minor >= 0),
+          is_free INTEGER NOT NULL DEFAULT 0 CHECK (is_free IN (0,1)),
+          updated_at TEXT NOT NULL,
+          PRIMARY KEY (employee_id, product_id)
+        );
+        CREATE TABLE IF NOT EXISTS employee_ledger (
+          id TEXT PRIMARY KEY,
+          employee_id TEXT NOT NULL REFERENCES employees(id) ON DELETE RESTRICT,
+          entry_type TEXT NOT NULL CHECK (entry_type IN ('consumption','payment','debit','adjustment_debit','adjustment_credit')),
+          amount_minor INTEGER NOT NULL CHECK (amount_minor > 0),
+          note TEXT,
+          reference TEXT,
+          created_by TEXT,
+          created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_employee_ledger_employee_date
+          ON employee_ledger(employee_id, created_at DESC);
+        CREATE TABLE IF NOT EXISTS employee_payroll (
+          id TEXT PRIMARY KEY,
+          employee_id TEXT NOT NULL REFERENCES employees(id) ON DELETE RESTRICT,
+          period TEXT NOT NULL CHECK (period GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]'),
+          base_salary_minor INTEGER NOT NULL DEFAULT 0 CHECK (base_salary_minor >= 0),
+          allowances_minor INTEGER NOT NULL DEFAULT 0 CHECK (allowances_minor >= 0),
+          overtime_minor INTEGER NOT NULL DEFAULT 0 CHECK (overtime_minor >= 0),
+          bonus_minor INTEGER NOT NULL DEFAULT 0 CHECK (bonus_minor >= 0),
+          advance_minor INTEGER NOT NULL DEFAULT 0 CHECK (advance_minor >= 0),
+          deductions_minor INTEGER NOT NULL DEFAULT 0 CHECK (deductions_minor >= 0),
+          net_salary_minor INTEGER NOT NULL CHECK (net_salary_minor >= 0),
+          status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','paid')),
+          created_by TEXT,
+          paid_at TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          UNIQUE(employee_id, period)
+        );
+        CREATE INDEX IF NOT EXISTS idx_employee_payroll_period
+          ON employee_payroll(period DESC, employee_id);
+      `);
+    },
+  },
 ];
 
 export function backfillWhatsAppMessageAttempts(
