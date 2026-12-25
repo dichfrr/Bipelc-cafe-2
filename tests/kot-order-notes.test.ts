@@ -133,13 +133,13 @@ async function runAsyncTests() {
 
   // 1. generateKotHtml tests
   const htmlWithSpecialInstructions = frontend.kotWebPrint.generateKotHtml(
-      {
-        ...baseOrder,
-        special_instructions: 'Allergic to shellfish',
-        items,
-      } as any,
-      { language: 'en' },
-    );
+    {
+      ...baseOrder,
+      special_instructions: 'Allergic to shellfish',
+      items,
+    } as any,
+    { language: 'en' },
+  );
   assert.ok(
     htmlWithSpecialInstructions.includes('!! Note: Allergic to shellfish'),
     'generateKotHtml renders bold banner with note',
