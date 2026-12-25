@@ -111,6 +111,8 @@ assertEqualOrThrow(
 
 // ── A queue refusal from an SNMP-checked port carries its own step ──────────
 const SNMP_DETAIL = 'printer is offline (SNMP status is enabled on this printer port)';
+const SNMP_HINT_FA =
+  'ویندوز این چاپگر را آفلاین نشان می‌دهد چون به SNMP پاسخ نمی‌دهد. Properties چاپگر > Ports > Configure Port را باز کنید، گزینه «SNMP Status Enabled» را بردارید و OK را بزنید.';
 assertEqualOrThrow(
   printFailureHint({ failureClass: 'offline', platform: 'win32', detail: SNMP_DETAIL }, t),
   FIX.cause.queue_offline_snmp,
@@ -118,8 +120,8 @@ assertEqualOrThrow(
 );
 assertEqualOrThrow(
   formatReceiptErrorToast(SNMP_DETAIL, 'Receipt print failed', { failureClass: 'offline' }),
-  FIX.cause.queue_offline_snmp,
-  'formatReceiptErrorToast shows the SNMP port step',
+  SNMP_HINT_FA,
+  'formatReceiptErrorToast shows the Persian SNMP port step',
 );
 assertEqualOrThrow(
   printFailureHint({ failureClass: 'offline', platform: 'win32', detail: 'printer is offline' }, t),
