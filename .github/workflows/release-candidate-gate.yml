@@ -46,6 +46,7 @@ concurrency:
 
 jobs:
   verify-candidate:
+    if: github.repository == 'FreeOpenSourcePOS/FloCafe'
     name: Verify immutable published beta candidate
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -88,6 +89,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
   installed-artifact-matrix:
+    if: github.repository == 'FreeOpenSourcePOS/FloCafe'
     name: Invoke exact installed-artifact matrix
     needs: verify-candidate
     if: inputs.run_installed_matrix == true
@@ -139,6 +141,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
   matrix-not-run-boundary:
+    if: github.repository == 'FreeOpenSourcePOS/FloCafe'
     name: Record explicit #512 integration boundary
     needs: verify-candidate
     if: inputs.run_installed_matrix != true
@@ -150,6 +153,7 @@ jobs:
           echo "Hosted candidate integrity passed; this is not a complete runtime upgrade gate."
 
   retain-candidate-evidence:
+    if: github.repository == 'FreeOpenSourcePOS/FloCafe'
     name: Retain final sanitized candidate evidence
     needs: [verify-candidate, installed-artifact-matrix, matrix-not-run-boundary]
     if: always() && needs.verify-candidate.result == 'success'

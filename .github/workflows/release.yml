@@ -46,7 +46,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Bipelc Cafe uses the Windows publisher; this upstream workflow must not race it.
   create-release:
+    if: github.repository == 'FreeOpenSourcePOS/FloCafe'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:

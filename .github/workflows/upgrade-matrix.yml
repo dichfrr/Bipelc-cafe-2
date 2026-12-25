@@ -63,6 +63,7 @@ env:
 
 jobs:
   windows-nsis-x64:
+    if: github.repository == 'FreeOpenSourcePOS/FloCafe'
     name: Windows NSIS x64 (${{ inputs.from_version || '3.3.0' }} → ${{ inputs.candidate_tag || inputs.to_version || '3.3.1-beta.1' }})
     runs-on: windows-latest
     timeout-minutes: 45
@@ -232,6 +233,7 @@ jobs:
           if-no-files-found: warn
 
   linux-appimage:
+    if: github.repository == 'FreeOpenSourcePOS/FloCafe'
     if: inputs.run_linux == true
     name: Linux AppImage ${{ matrix.arch }} (${{ inputs.from_version || '3.3.0' }} → ${{ inputs.to_version || '3.3.1-beta.1' }})
     runs-on: ${{ matrix.runs-on }}
@@ -391,6 +393,7 @@ jobs:
           if-no-files-found: warn
 
   linux-managed-gating:
+    if: github.repository == 'FreeOpenSourcePOS/FloCafe'
     if: inputs.run_linux == true
     name: deb/rpm/snap linux-managed gating check
     runs-on: ubuntu-latest
@@ -509,6 +512,7 @@ jobs:
           if-no-files-found: warn
 
   older-cohort-windows:
+    if: github.repository == 'FreeOpenSourcePOS/FloCafe'
     name: Older cohort Windows NSIS (${{ inputs.old_from_version || '2.9.7' }} → latest stable)
     runs-on: windows-latest
     timeout-minutes: 45
