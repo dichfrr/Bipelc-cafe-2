@@ -15,7 +15,7 @@ test.describe('Persian-only Bipelc Cafe interface', () => {
     ).toHaveCount(0);
   });
 
-  test('general settings no longer exposes application language choices', async ({ page }) => {
+  test('settings has no app language selector', async ({ page }) => {
     await loginWithPassword(page, 'owner@flo.local', E2E_PASSWORD);
     await page.goto(`${E2E_BASE_URL}/settings`);
 
