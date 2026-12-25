@@ -30,7 +30,6 @@ import {
   getCurrencySymbol,
   resolveTenantCurrency,
 } from '@/lib/countries';
-import { LANGUAGES } from '@/lib/i18n/languages';
 import { receiptChargeLines } from '@/lib/charges';
 import { formatDate } from './format-date';
 import { formatTaxComponentLabel, resolveTaxComponents } from './tax-components';
@@ -627,13 +626,9 @@ export function buildClassicReceiptBytes(
   const rawCurrency = getCurrencySymbol(currencyCode, getCountryByCode(tenant.country)?.locale);
   const currency = resolveEncoderCurrency(rawCurrency, currencyCode, useUnicode, opts.capabilities);
   const fractionDigits = getCurrencyFractionDigits(currencyCode);
+  const locale = getCountryByCode(tenant.country)?.locale ?? 'en-US';
   const env = buildReceiptEnvironment(bill, tenant, opts, cols);
-  const { header, meta, customer, items, breakdown, totals, payments, messages, languages } = env;
-  const primaryLang = languages[0];
-  const locale =
-    LANGUAGES[primaryLang as keyof typeof LANGUAGES]?.locale ??
-    getCountryByCode(tenant.country)?.locale ??
-    'en-US';
+  const { header, meta, customer, items, breakdown, totals, payments } = env;
   const safePrinterText = safePrinterTextForLanguage(primaryLang, useUnicode, opts.capabilities);
   const padRow = (left: string, right: string, _columns?: number): string => {
     void _columns;
