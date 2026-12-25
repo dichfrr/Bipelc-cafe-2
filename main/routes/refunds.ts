@@ -384,6 +384,50 @@ router.post('/', requirePermission('refunds.initiate'), async (req: Request, res
         beforeOrderStatus = beforeRow?.status ?? null;
       }
       const refundResult = createRefund(db, refundRequest);
+      if (!wasReplay && refundResult.bill?.order_id != null) {
+        const orderId = String(refundResult.bill.order_id);
+        const staffOrder = db
+          .prepare('SELECT employee_id FROM orders WHERE id = ?')
+          .get(orderId) as { employee_id: string | null } | undefined;
+        if (staffOrder?.employee_id) {
+          const consumed = db
+            .prepare(
+              "SELECT COALESCE(SUM(amount_minor), 0) AS total FROM employee_ledger WHERE employee_id = ? AND entry_type = 'consumption' AND reference = ?",
+            )
+            .get(staffOrder.employee_id, orderId) as { total: number };
+          const reversed = db
+            .prepare(
+              "SELECT COALESCE(SUM(amount_minor), 0) AS total FROM employee_ledger WHERE employee_id = ? AND entry_type = 'payment' AND (reference = ? OR reference LIKE ?)",
+            )
+            .get(
+              staffOrder.employee_id,
+              'staff-order-cancel:' + orderId,
+              'staff-order-refund:' + orderId + ':%',
+            ) as { total: number };
+          const refundMinor = Math.max(
+            0,
+            Math.round(Number(refundResult.refund?.amount_cents) || 0),
+          );
+          const outstandingStaffConsumption = Math.max(
+            0,
+            Number(consumed.total) - Number(reversed.total),
+          );
+          const staffCredit = Math.min(refundMinor, outstandingStaffConsumption);
+          if (staffCredit > 0) {
+            db.prepare(
+              "INSERT INTO employee_ledger (id, employee_id, entry_type, amount_minor, note, reference, created_by, created_at) VALUES (?, ?, 'payment', ?, ?, ?, ?, ?)",
+            ).run(
+              randomUUID(),
+              staffOrder.employee_id,
+              staffCredit,
+              'Credit for refunded staff order ' + orderId,
+              'staff-order-refund:' + orderId + ':' + String(refundResult.refund?.id),
+              userId,
+              String(refundResult.refund?.created_at || new Date().toISOString()),
+            );
+          }
+        }
+      }
       if (!wasReplay && orderItemId !== null && refundResult.bill?.order_id != null) {
         const orderId = String(refundResult.bill.order_id);
         const afterRow = db.prepare('SELECT status FROM orders WHERE id = ?').get(orderId) as

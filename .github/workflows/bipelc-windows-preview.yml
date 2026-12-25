@@ -1,4 +1,4 @@
-name: Bipelc Windows Preview
+name: Bipelc Windows Beta Update
 
 on:
   workflow_dispatch:
@@ -6,26 +6,37 @@ on:
       source_ref:
         description: Branch or commit to build
         required: true
-        default: bipelc/iran-cafe-foundation
+        default: feature/update-16-staff-management
         type: string
+  push:
+    branches:
+      - feature/update-16-staff-management
+    paths:
+      - '.github/workflows/bipelc-windows-preview.yml'
+      - 'main/**'
+      - 'frontend/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'shared/**'
+      - 'scripts/**'
 
 permissions:
   contents: write
 
 concurrency:
-  group: bipelc-windows-preview
+  group: bipelc-windows-beta-update
   cancel-in-progress: false
 
 jobs:
   build-and-release:
-    name: Build Windows installer and publish preview
+    name: Build Windows beta and publish in-app update
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - name: Check out selected source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.source_ref }}
+          ref: ${{ inputs.source_ref || github.sha }}
 
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -35,6 +46,13 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             frontend/package-lock.json
+
+      - name: Set beta version
+        id: version
+        shell: bash
+        run: |
+          npm version 3.14.18-beta.1 --no-git-tag-version --ignore-scripts
+          echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Install dependencies
         run: npm ci
@@ -49,48 +67,73 @@ jobs:
       - name: Compile Electron main process
         run: npm run build
 
-      - name: Package Windows NSIS installer
+      - name: Set beta updater channel
+        shell: bash
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const file = 'package.json';
+          const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
+          if (!pkg.build || !pkg.build.publish) {
+            throw new Error('package.json build.publish configuration is missing');
+          }
+          pkg.build.publish.channel = 'beta';
+          fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + '\n');
+          console.log('Configured electron-builder publish channel: beta');
+          NODE
+
+      - name: Package Windows installer and beta updater metadata
         run: npx electron-builder --win nsis --x64 --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
 
-      - name: Verify installer exists
-        id: installer
+      - name: Verify all in-app update assets
+        id: assets
         shell: pwsh
         run: |
           $installer = Get-ChildItem -Path release -Filter '*.exe' -File | Select-Object -First 1
-          if (-not $installer) {
-            throw 'Windows installer was not produced.'
-          }
+          if (-not $installer) { throw 'Windows installer was not produced.' }
+          $blockmap = Get-Item -LiteralPath ($installer.FullName + '.blockmap') -ErrorAction SilentlyContinue
+          if (-not $blockmap) { throw 'Installer blockmap is missing; refusing to publish an unusable in-app update.' }
+          $manifest = Get-Item -LiteralPath 'release/beta.yml' -ErrorAction SilentlyContinue
+          if (-not $manifest) { throw 'release/beta.yml is missing; refusing to publish an unusable in-app update.' }
           $hash = (Get-FileHash -Path $installer.FullName -Algorithm SHA256).Hash.ToLower()
-          "path=$($installer.FullName)" >> $env:GITHUB_OUTPUT
+          "installer=$($installer.FullName)" >> $env:GITHUB_OUTPUT
+          "blockmap=$($blockmap.FullName)" >> $env:GITHUB_OUTPUT
+          "manifest=$($manifest.FullName)" >> $env:GITHUB_OUTPUT
           "name=$($installer.Name)" >> $env:GITHUB_OUTPUT
           "sha256=$hash" >> $env:GITHUB_OUTPUT
           "SHA256 ($($installer.Name))  $hash" | Out-File -FilePath release/SHA256SUMS.txt -Encoding utf8
 
-      - name: Publish GitHub preview release
+      - name: Publish beta release with updater metadata
         env:
           GH_TOKEN: ${{ github.token }}
-          INSTALLER_PATH: ${{ steps.installer.outputs.path }}
-          INSTALLER_NAME: ${{ steps.installer.outputs.name }}
-          INSTALLER_SHA256: ${{ steps.installer.outputs.sha256 }}
+          VERSION: ${{ steps.version.outputs.version }}
+          INSTALLER_PATH: ${{ steps.assets.outputs.installer }}
+          BLOCKMAP_PATH: ${{ steps.assets.outputs.blockmap }}
+          MANIFEST_PATH: ${{ steps.assets.outputs.manifest }}
+          INSTALLER_NAME: ${{ steps.assets.outputs.name }}
+          INSTALLER_SHA256: ${{ steps.assets.outputs.sha256 }}
         shell: bash
         run: |
-          VERSION=$(node -p "require('./package.json').version")
-          TAG="bipelc-v${VERSION}-preview.1"
+          set -euo pipefail
           NOTES=$(mktemp)
           {
-            echo "Windows desktop preview build for Bipelc."
+            echo "Bipelc Cafe Update 16 — Windows beta"
             echo
+            echo "This beta is delivered through the in-app updater's beta channel."
+            echo
+            echo "- Version: ${VERSION}"
             echo "- Installer: ${INSTALLER_NAME}"
             echo "- SHA-256: ${INSTALLER_SHA256}"
             echo "- Built from commit: ${GITHUB_SHA}"
             echo
-            echo "This is an upstream FloCafe-based preview, not yet a customized production release for the Bipelc café. Review and test it before using it with real sales or customer data."
+            echo "Includes the Update 16 employee finance, staff ordering, account ledger, and payroll implementation from the selected feature branch. Validate on a backup before using with live business data."
           } > "$NOTES"
-          gh release create "$TAG" "$INSTALLER_PATH" release/SHA256SUMS.txt \
+          gh release create "$VERSION" "$INSTALLER_PATH" "$BLOCKMAP_PATH" "$MANIFEST_PATH" release/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Bipelc Windows Preview ${VERSION}" \
+            --title "Bipelc Cafe ${VERSION}" \
             --notes-file "$NOTES" \
             --prerelease \
+            --latest=false \
             --target "$GITHUB_SHA"

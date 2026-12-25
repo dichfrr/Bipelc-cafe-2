@@ -1946,6 +1946,7 @@ router.post(
         opted_in_charge_ids,
         dispatch_policy,
         checkout_stage,
+        employee_id,
       } = body;
       // Carries optional service charge without automatic calculation policy.
       const idempotencyKey = orderIdempotencyKey(req);
@@ -2149,6 +2150,37 @@ router.post(
       const isOnlineOrder = Boolean(onlinePlatform);
 
       const db = getDatabase();
+      const staffEmployeeId =
+        employee_id === undefined || employee_id === null || employee_id === ''
+          ? null
+          : typeof employee_id === 'string'
+            ? employee_id.trim()
+            : null;
+      if (
+        employee_id !== undefined &&
+        employee_id !== null &&
+        employee_id !== '' &&
+        !staffEmployeeId
+      ) {
+        throw Object.assign(new Error('employee_id must be a valid employee ID'), {
+          statusCode: 400,
+        });
+      }
+      if (staffEmployeeId) {
+        const staff = db
+          .prepare(
+            'SELECT id, employment_status FROM employees WHERE id = ? AND archived_at IS NULL',
+          )
+          .get(staffEmployeeId) as { id: string; employment_status: string } | undefined;
+        const policy = db
+          .prepare('SELECT enabled FROM employee_finance_policy WHERE employee_id = ?')
+          .get(staffEmployeeId) as { enabled: number } | undefined;
+        if (!staff || staff.employment_status !== 'active' || !policy?.enabled) {
+          throw Object.assign(new Error('Employee ordering is not enabled for this employee'), {
+            statusCode: 409,
+          });
+        }
+      }
 
       if (idempotencyKey && requestHash) {
         const replayed = getStoredOrderReplay(
@@ -2376,18 +2408,19 @@ router.post(
 
         const orderResult = db
           .prepare(`
-        INSERT INTO orders (order_number, table_id, customer_id, user_id, type, delivery_address, expected_payment_method, expected_payment_method_id, delivery_note, guest_count, special_instructions,
+        INSERT INTO orders (order_number, table_id, customer_id, employee_id, user_id, type, delivery_address, expected_payment_method, expected_payment_method_id, delivery_note, guest_count, special_instructions,
           packaging_charge, delivery_charge, packaging_tax_category_id, delivery_tax_category_id,
           service_charge, service_charge_tax_category_id, online_platform, external_order_id,
           scheduled_for, release_status, released_at, release_blocked_reason,
           checkout_stage, dispatch_policy,
           status, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, 'pending', ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, 'pending', ?, ?)
       `)
           .run(
             orderNumber,
             table_id || null,
             orderCustomerId,
+            staffEmployeeId,
             authenticatedUserId,
             type,
             deliveryAddress,
@@ -2465,6 +2498,21 @@ router.post(
           let unitPrice = variant
             ? variantUnitPrice(variant, isOnlineOrder)
             : parseFloat(product.price);
+          if (staffEmployeeId) {
+            const employeePrice = db
+              .prepare(
+                'SELECT price_minor, is_free FROM employee_product_prices WHERE employee_id = ? AND product_id = ?',
+              )
+              .get(staffEmployeeId, product.id) as
+              | { price_minor: number; is_free: number }
+              | undefined;
+            if (employeePrice) {
+              unitPrice = employeePrice.is_free
+                ? 0
+                : Number(employeePrice.price_minor) /
+                  getCurrencyMinorUnitFactor(getTenantCurrency());
+            }
+          }
           const menuUnitPrice = unitPrice;
           let priceOverride: PriceOverrideInput | null = null;
           if (item.price_override !== undefined && item.price_override !== null) {
@@ -2710,6 +2758,100 @@ router.post(
           throw new ChargeValidationError('Order total exceeds the supported currency precision');
         }
         const roundOff = 0;
+
+        if (staffEmployeeId) {
+          const amountMinor = Math.round(total * minorFactor);
+          if (amountMinor > 0) {
+            const timestamp = now();
+            const policy = db
+              .prepare(
+                'SELECT enabled, daily_limit_minor, monthly_limit_minor, debt_limit_minor FROM employee_finance_policy WHERE employee_id = ?',
+              )
+              .get(staffEmployeeId) as
+              | {
+                  enabled: number;
+                  daily_limit_minor: number | null;
+                  monthly_limit_minor: number | null;
+                  debt_limit_minor: number | null;
+                }
+              | undefined;
+            if (!policy?.enabled) {
+              throw Object.assign(new Error('Employee ordering is no longer enabled'), {
+                statusCode: 409,
+              });
+            }
+            const daily = db
+              .prepare(`
+              SELECT COALESCE(SUM(
+                l.amount_minor - COALESCE((
+                  SELECT SUM(r.amount_minor)
+                  FROM employee_ledger r
+                  WHERE r.employee_id = l.employee_id
+                    AND r.entry_type = 'payment'
+                    AND (
+                      r.reference = 'staff-order-cancel:' || l.reference
+                      OR r.reference LIKE 'staff-order-refund:' || l.reference || ':%'
+                    )
+                ), 0)
+              ), 0) AS total
+              FROM employee_ledger l
+              WHERE l.employee_id = ?
+                AND l.entry_type = 'consumption'
+                AND substr(l.created_at, 1, 10) = substr(?, 1, 10)
+            `)
+              .get(staffEmployeeId, timestamp) as { total: number };
+            const monthly = db
+              .prepare(`
+              SELECT COALESCE(SUM(
+                l.amount_minor - COALESCE((
+                  SELECT SUM(r.amount_minor)
+                  FROM employee_ledger r
+                  WHERE r.employee_id = l.employee_id
+                    AND r.entry_type = 'payment'
+                    AND (
+                      r.reference = 'staff-order-cancel:' || l.reference
+                      OR r.reference LIKE 'staff-order-refund:' || l.reference || ':%'
+                    )
+                ), 0)
+              ), 0) AS total
+              FROM employee_ledger l
+              WHERE l.employee_id = ?
+                AND l.entry_type = 'consumption'
+                AND substr(l.created_at, 1, 7) = substr(?, 1, 7)
+            `)
+              .get(staffEmployeeId, timestamp) as { total: number };
+            const balance = db
+              .prepare(
+                "SELECT COALESCE(SUM(CASE WHEN entry_type IN ('consumption', 'debit', 'adjustment_debit') THEN amount_minor ELSE -amount_minor END), 0) AS total FROM employee_ledger WHERE employee_id = ?",
+              )
+              .get(staffEmployeeId) as { total: number };
+            if (
+              (policy?.daily_limit_minor !== null &&
+                policy?.daily_limit_minor !== undefined &&
+                daily.total + amountMinor > policy.daily_limit_minor) ||
+              (policy?.monthly_limit_minor !== null &&
+                policy?.monthly_limit_minor !== undefined &&
+                monthly.total + amountMinor > policy.monthly_limit_minor) ||
+              (policy?.debt_limit_minor !== null &&
+                policy?.debt_limit_minor !== undefined &&
+                balance.total + amountMinor > policy.debt_limit_minor)
+            ) {
+              throw Object.assign(new Error('Employee order limit exceeded'), { statusCode: 409 });
+            }
+            db.prepare(
+              'INSERT INTO employee_ledger (id, employee_id, entry_type, amount_minor, note, reference, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            ).run(
+              randomUUID(),
+              staffEmployeeId,
+              'consumption',
+              amountMinor,
+              'POS staff order ' + orderNumber,
+              String(orderId),
+              authenticatedUserId,
+              timestamp,
+            );
+          }
+        }
 
         db.prepare(`
         UPDATE orders SET subtotal = ?, tax_amount = ?, tax_breakdown = ?, tax_snapshot = ?, total = ?,
@@ -4019,6 +4161,47 @@ router.patch(
             UPDATE order_items SET status = 'cancelled', updated_at = ?
             WHERE order_id = ? AND status NOT IN ('cancelled', 'voided', 'void_adjustment', 'refunded')
           `).run(nowStr, req.params.id);
+
+            // Staff purchases are an employee receivable. Cancelling the order must
+            // reverse the original consumption in the same transaction so the
+            // employee balance and future debt-limit checks stay correct.
+            const staffOrder = db
+              .prepare('SELECT employee_id FROM orders WHERE id = ?')
+              .get(req.params.id) as { employee_id: string | null } | undefined;
+            if (staffOrder?.employee_id) {
+              const consumption = db
+                .prepare(
+                  "SELECT COALESCE(SUM(amount_minor), 0) AS total FROM employee_ledger WHERE employee_id = ? AND entry_type = 'consumption' AND reference = ?",
+                )
+                .get(staffOrder.employee_id, String(req.params.id)) as { total: number };
+              const reversalReference = 'staff-order-cancel:' + String(req.params.id);
+              const priorReversals = db
+                .prepare(
+                  "SELECT COALESCE(SUM(amount_minor), 0) AS total FROM employee_ledger WHERE employee_id = ? AND entry_type = 'payment' AND (reference = ? OR reference LIKE ?)",
+                )
+                .get(
+                  staffOrder.employee_id,
+                  reversalReference,
+                  'staff-order-refund:' + String(req.params.id) + ':%',
+                ) as { total: number };
+              const amountToReverse = Math.max(
+                0,
+                Number(consumption.total) - Number(priorReversals.total),
+              );
+              if (amountToReverse > 0) {
+                db.prepare(
+                  "INSERT INTO employee_ledger (id, employee_id, entry_type, amount_minor, note, reference, created_by, created_at) VALUES (?, ?, 'payment', ?, ?, ?, ?, ?)",
+                ).run(
+                  randomUUID(),
+                  staffOrder.employee_id,
+                  amountToReverse,
+                  'Reversal for cancelled staff order ' + String(req.params.id),
+                  reversalReference,
+                  authUser.userId,
+                  nowStr,
+                );
+              }
+            }
 
             db.prepare(
               'UPDATE orders SET status = ?, cancelled_at = ?, cancellation_reason = ?, updated_at = ? WHERE id = ?',
@@ -6476,6 +6659,58 @@ router.patch(
           appliedCharges: syncedCharges ?? null,
           chargeColumnOverrides,
         });
+
+        // Keep employee receivables aligned with the recalculated order after an
+        // item cancellation/void, including cancellation of the final item.
+        if (currentOrder.employee_id) {
+          const employeeId = String(currentOrder.employee_id);
+          const reversalReference = 'staff-order-cancel:' + orderId;
+          const consumption = db
+            .prepare(
+              "SELECT COALESCE(SUM(amount_minor), 0) AS total FROM employee_ledger WHERE employee_id = ? AND entry_type = 'consumption' AND reference = ?",
+            )
+            .get(employeeId, orderId) as { total: number };
+          const priorReversals = db
+            .prepare(
+              "SELECT COALESCE(SUM(amount_minor), 0) AS total FROM employee_ledger WHERE employee_id = ? AND entry_type = 'payment' AND (reference = ? OR reference LIKE ?)",
+            )
+            .get(employeeId, reversalReference, 'staff-order-refund:' + orderId + ':%') as {
+            total: number;
+          };
+          const currentEmployeeConsumption = Math.max(
+            0,
+            Number(consumption.total) - Number(priorReversals.total),
+          );
+          const targetEmployeeConsumption = orderCancelled
+            ? 0
+            : Math.max(0, Math.round(total * getCurrencyMinorUnitFactor(currency)));
+          const adjustment = currentEmployeeConsumption - targetEmployeeConsumption;
+          if (adjustment > 0) {
+            db.prepare(
+              "INSERT INTO employee_ledger (id, employee_id, entry_type, amount_minor, note, reference, created_by, created_at) VALUES (?, ?, 'payment', ?, ?, ?, ?, ?)",
+            ).run(
+              randomUUID(),
+              employeeId,
+              adjustment,
+              'Adjustment for cancelled staff order item ' + String(itemId),
+              reversalReference,
+              actorId,
+              now(),
+            );
+          } else if (adjustment < 0) {
+            db.prepare(
+              "INSERT INTO employee_ledger (id, employee_id, entry_type, amount_minor, note, reference, created_by, created_at) VALUES (?, ?, 'consumption', ?, ?, ?, ?, ?)",
+            ).run(
+              randomUUID(),
+              employeeId,
+              -adjustment,
+              'Adjustment for staff order item change ' + String(itemId),
+              orderId,
+              actorId,
+              now(),
+            );
+          }
+        }
 
         const syncedServiceCharge =
           orderCancelled && engineCharges?.ownsServiceChargeColumn

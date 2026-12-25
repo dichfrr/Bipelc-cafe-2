@@ -200,6 +200,16 @@ test.describe('Database Settings JSON Export and Import', () => {
   }) => {
     await signInAsOwner(page);
 
+    // Keep this merge-import fixture on the running app's schema version.
+    // A stale version intentionally triggers the destructive Master PIN gate,
+    // so the test would never reach the merge import path it is meant to cover.
+    const authToken = getE2eToken();
+    const exportResponse = await page.request.get(`${BASE}/api/db/export`, {
+      headers: { Authorization: `Bearer ${authToken}` },
+    });
+    expect(exportResponse.ok()).toBeTruthy();
+    const currentSchemaVersion = (await exportResponse.json()).schema_version;
+
     const runId = Math.random().toString(36).substring(2, 8);
     const uniqueProductId = `prod-e2e-${runId}`;
     const uniqueCustomerId = `cust-e2e-${runId}`;
@@ -211,7 +221,7 @@ test.describe('Database Settings JSON Export and Import', () => {
 
     const contaminatedPayload = {
       app: 'FloDesktop',
-      schema_version: '127',
+      schema_version: String(currentSchemaVersion),
       data: {
         settings: [],
         categories: [],

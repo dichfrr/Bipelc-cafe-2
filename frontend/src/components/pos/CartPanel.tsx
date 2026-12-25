@@ -45,8 +45,20 @@ import { getCurrencyFractionDigits } from '@countries';
 import { isTerminalItemStatus } from '../../../../shared/order-item-status';
 import { formatScheduledInstantForDisplay, parseScheduledForInput } from '@/lib/scheduled-time';
 
+type StaffOrderEmployee = {
+  id: string;
+  first_name: string;
+  last_name: string;
+  display_name: string | null;
+  employee_number: string;
+  product_prices?: Array<{ product_id: string; price_minor: number; is_free: number }>;
+};
+
 interface Props {
   tables: Table[];
+  staffEmployees?: StaffOrderEmployee[];
+  staffOrderEmployeeId?: string;
+  onStaffOrderEmployeeChange?: (employeeId: string) => void;
   currency: string;
   submitting: boolean;
   onPlaceOrder: () => void;
@@ -213,6 +225,9 @@ function ItemQuantityControl({
 
 export default function CartPanel({
   tables,
+  staffEmployees = [],
+  staffOrderEmployeeId = '',
+  onStaffOrderEmployeeChange,
   submitting,
   onPlaceOrder,
   onSendToPayment,
@@ -364,6 +379,35 @@ export default function CartPanel({
     };
   }, [isRestaurant, orderTypeMeasureKey, cart.orderType, isOrderTypeCompact]);
   const fmt = useFormatCurrency();
+  const selectedStaffEmployee = staffEmployees.find(
+    (employee) => employee.id === staffOrderEmployeeId,
+  );
+  const staffProductPrices = new Map(
+    (selectedStaffEmployee?.product_prices || []).map(
+      (price) => [price.product_id, price] as const,
+    ),
+  );
+  const currencyFractionDigits = getCurrencyFractionDigits(currentTenant?.currency || '');
+  const cartUnitPrice = (item: CartItem) => {
+    const employeePrice =
+      item.price_override == null ? staffProductPrices.get(item.product.id) : undefined;
+    if (employeePrice) {
+      return employeePrice.is_free
+        ? 0
+        : Number(employeePrice.price_minor) / 10 ** currencyFractionDigits;
+    }
+    const onlineSelected = cart.orderType === 'online' && cart.onlinePlatform.trim().length > 0;
+    return cartLineUnitPrice(item, onlineSelected);
+  };
+  const cartSubtotal = cart.items.reduce((sum, item) => {
+    const addonTotal = item.addons.reduce(
+      (addonSum, addon) => addonSum + Number(addon.price) * (addon.quantity || 1),
+      0,
+    );
+    return Number(
+      (sum + (cartUnitPrice(item) + addonTotal) * item.quantity).toFixed(currencyFractionDigits),
+    );
+  }, 0);
   const effectiveTimezone = storeTimezone || currentTenant?.timezone || 'UTC';
   const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {
@@ -420,7 +464,7 @@ export default function CartPanel({
   const appliedCharges = calculateAppliedCharges({
     definitions: applicableCharges,
     orderType: cart.orderType,
-    subtotal: cart.subtotal(),
+    subtotal: cartSubtotal,
     discountAmount: 0,
     waivedIds: cart.waivedChargeIds,
     optedInIds: cart.optedInChargeIds,
@@ -914,7 +958,7 @@ export default function CartPanel({
             {cart.items.map((item) => {
               const onlineSelected =
                 cart.orderType === 'online' && cart.onlinePlatform.trim().length > 0;
-              const unitPrice = cartLineUnitPrice(item, onlineSelected);
+              const unitPrice = cartUnitPrice(item);
               const addonUnitTotal = item.addons.reduce(
                 (sum, a) => sum + Number(a.price) * (a.quantity || 1),
                 0,
@@ -1081,9 +1125,7 @@ export default function CartPanel({
           </span>
           <span className="ms-auto flex flex-wrap items-baseline justify-end gap-1.5 min-w-0">
             <span className="text-xs font-semibold text-foreground">{t('subtotal')}</span>
-            <span className="text-sm font-bold text-brand tabular-nums">
-              {fmt(cart.subtotal())}
-            </span>
+            <span className="text-sm font-bold text-brand tabular-nums">{fmt(cartSubtotal)}</span>
           </span>
         </div>
         {(appliedCharges.length > 0 || addableCharges.length > 0) && (
@@ -1156,6 +1198,32 @@ export default function CartPanel({
                 <span>{fmt(chargeTotal)}</span>
               </div>
             )}
+          </div>
+        )}
+        {!existingOrder && staffEmployees.length > 0 && (
+          <div className="mb-2 rounded-lg border border-border p-2">
+            <label
+              htmlFor="pos-staff-order"
+              className="mb-1 block text-xs font-medium text-muted-foreground"
+            >
+              ثبت سفارش برای پرسنل
+            </label>
+            <select
+              id="pos-staff-order"
+              value={staffOrderEmployeeId}
+              onChange={(event) => onStaffOrderEmployeeChange?.(event.target.value)}
+              disabled={submitting}
+              className="w-full rounded-md border border-border bg-background px-2 py-2 text-sm text-foreground"
+            >
+              <option value="">سفارش عادی</option>
+              {staffEmployees.map((employee) => (
+                <option key={employee.id} value={employee.id}>
+                  {employee.display_name ||
+                    [employee.first_name, employee.last_name].filter(Boolean).join(' ')}{' '}
+                  — {employee.employee_number}
+                </option>
+              ))}
+            </select>
           </div>
         )}
         <div className="flex flex-wrap gap-2">
