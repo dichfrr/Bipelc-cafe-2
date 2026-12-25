@@ -5,8 +5,8 @@
  *  1. I18nProvider supplies a resolved timeZone (defaulting to system or UTC) to IntlProvider.
  *  2. I18nProvider suppresses ENVIRONMENT_FALLBACK errors via onError so development SSR does not fail.
  *  3. Non-ENVIRONMENT_FALLBACK errors (e.g., MISSING_MESSAGE) are still logged via console.error.
- *  4. Child components utilizing useTranslations and useFormatter render and format dates/times
- *     without error in SSR (ReactDOMServer) across all supported locales (en, es, fr, pt, fa).
+ *  4. The Persian-only UI bundle is synchronously available during SSR, and child components
+ *     using useTranslations and useFormatter render without missing-message errors.
  *  5. End-to-end visual HTML pages and screenshot artifacts are generated in the evidence directory.
  */
 
@@ -175,9 +175,11 @@ async function run(): Promise<void> {
   fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
 
   // 1. Prime the locale message cache
-  const localeKeys = Object.keys(LANGUAGES);
+  const localeKeys = ['fa'] as const;
   await Promise.all(localeKeys.map((l) => loadLocaleMessages(l)));
-  console.log(`  ✓ Loaded messages for all ${localeKeys.length} locales`);
+  const persianMessages = getCachedMessages('fa');
+  assert(Boolean(persianMessages?.common && persianMessages?.settings), 'Persian messages must be synchronously cached for SSR');
+  console.log('  ✓ Persian messages are available synchronously for SSR');
 
   // 2. Test onError suppression and SSR rendering
   console.log('\n--- 1. Testing onError Handler & SSR Rendering Behavior ---');
@@ -192,10 +194,11 @@ async function run(): Promise<void> {
 
     function DateDisplay() {
       const format = useFormatter();
+      const t = useTranslations('common');
       return React.createElement(
         'div',
         { className: 'date-val' },
-        format.dateTime(testDate, { dateStyle: 'medium', timeStyle: 'short' }),
+        `${t('brandName')} — ${format.dateTime(testDate, { dateStyle: 'medium', timeStyle: 'short' })}`,
       );
     }
 
@@ -226,6 +229,7 @@ async function run(): Promise<void> {
     );
 
     assert(ssrHtml.includes('date-val'), 'SSR render of DateDisplay inside I18nProvider must produce valid HTML');
+    assert(ssrHtml.includes('Bipelc Cafe'), 'SSR must render the Persian brand translation, not an empty message catalog');
     assert(loggedErrors.length === 0, `SSR render produced unexpected console errors: ${JSON.stringify(loggedErrors)}`);
     console.log('  ✓ I18nProvider rendered DateDisplay in SSR with zero console errors or warnings');
   } finally {
@@ -273,7 +277,7 @@ async function run(): Promise<void> {
   const screenshotTasks: ScreenshotTask[] = [];
 
   for (const lang of localeKeys) {
-    const dir = LANGUAGES[lang]?.dir || 'ltr';
+    const dir = LANGUAGES[lang]?.direction || 'ltr';
     usePosSettingsStore.setState({ language: lang });
 
     // Render component using I18nProvider in SSR

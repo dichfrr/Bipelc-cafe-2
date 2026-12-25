@@ -39,7 +39,7 @@ export interface PosSettingsState {
   billingType: 'postpaid' | 'prepaid';
   serviceModel: ServiceModel;
   tablesRequired: boolean;
-  // UI language synced from tenant on auth load with browser default fallback.
+  // Interface language is fixed to Persian; receipt language policies are stored separately.
   language: Language;
   // Printer settings
   printerPaperSize: PaperSize;

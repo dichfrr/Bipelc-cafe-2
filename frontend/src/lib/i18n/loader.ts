@@ -4,8 +4,8 @@ import { LANGUAGES, type Language } from './languages';
 
 export type Messages = Record<string, unknown>;
 
-/** Shared locale message loader and cache with bundled English cold-boot
- * fallback and deduplicated in-flight dynamic chunk fetches. */
+/** Shared locale message cache. Persian is bundled synchronously for SSR;
+ * remaining legacy locale bundles are loaded lazily when required. */
 const messageCache = new Map<Language, Messages>();
 const inFlightPromises = new Map<Language, Promise<Messages>>();
 
