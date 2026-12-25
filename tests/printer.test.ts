@@ -26,6 +26,7 @@ import { matchSupportedPrinterProfile } from '../main/printers/profiles';
 import { getCountryByCode, getCurrencySymbol } from '../main/countries';
 import { GENERIC_THERMAL_CAPABILITIES } from '../shared/print/thermal-capabilities';
 import { usePosSettingsStore } from '../frontend/src/store/pos-settings';
+
 const ESC = 0x1b;
 const GS = 0x1d;
 const LF = 0x0a;
@@ -1407,7 +1408,7 @@ console.log('\n✅ Test 3d: Trim decimals hides only trailing .00');
 }
 
 console.log(
-  '\n✅ Test 3e: Thermal receipt ignores a stale stored currency symbol (docs/architecture/regional-settings.md, third surface)',
+  '\n✅ Test 3e: Thermal receipt ignores a stale stored currency symbol (regional settings docs)',
 );
 {
   // country/currency say MAD, but a stale stored symbol from a prior INR
@@ -2511,7 +2512,8 @@ console.log('\n✅ Test 12: Detect connected printers (hardware discovery)');
     console.log(`   Found ${printers.length} printer(s):`);
     for (const p of printers) {
       console.log(
-        `     • ${p.name}  [${p.make} ${p.model}, ${p.connectionType}, ${p.status}${p.isDefault ? ', DEFAULT' : ''}]`,
+        `     • ${p.name}  [${p.make} ${p.model}, ${p.connectionType}, ${p.status}` +
+          `${p.isDefault ? ', DEFAULT' : ''}]`,
       );
     }
     assert('detectConnectedPrinters returns an array', Array.isArray(printers));
