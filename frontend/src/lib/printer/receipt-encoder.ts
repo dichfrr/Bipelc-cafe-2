@@ -30,6 +30,7 @@ import {
   getCurrencySymbol,
   resolveTenantCurrency,
 } from '@/lib/countries';
+import { LANGUAGES } from '@/lib/i18n/languages';
 import { receiptChargeLines } from '@/lib/charges';
 import { formatDate } from './format-date';
 import { formatTaxComponentLabel, resolveTaxComponents } from './tax-components';
