@@ -124,17 +124,20 @@ router.post('/:employeeId/payroll', WRITE, (req, res) => {
   const values = fields.map((field) => money(body[field] ?? 0));
   if (values.some((value) => value === null)) return fail(res, 400, 'Payroll amounts must be non-negative integer minor units');
   const [base, allowances, overtime, bonus, advance, deductions] = values as number[];
-  const net = base + allowances + overtime + bonus - advance - deductions;
+  const grossAfterRegularDeductions = base + allowances + overtime + bonus - advance - deductions;
+  const balance = getDatabase().prepare("SELECT COALESCE(SUM(CASE WHEN entry_type IN ('consumption','debit','adjustment_debit') THEN amount_minor ELSE -amount_minor END),0) AS total FROM employee_ledger WHERE employee_id = ?").get(employeeId) as { total: number };
+  const debtDeduction = body.deduct_staff_debt === true ? Math.min(Math.max(0, balance.total), Math.max(0, grossAfterRegularDeductions)) : 0;
+  const net = grossAfterRegularDeductions - debtDeduction;
   if (!Number.isSafeInteger(net) || net < 0) return fail(res, 400, 'Net salary cannot be negative or exceed safe limits');
   const id = randomUUID();
   const writeResult = getDatabase().prepare(`
-    INSERT INTO employee_payroll (id, employee_id, period, base_salary_minor, allowances_minor, overtime_minor, bonus_minor, advance_minor, deductions_minor, net_salary_minor, status, created_by, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?)
+    INSERT INTO employee_payroll (id, employee_id, period, base_salary_minor, allowances_minor, overtime_minor, bonus_minor, advance_minor, deductions_minor, debt_deduction_minor, net_salary_minor, status, created_by, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?)
     ON CONFLICT(employee_id, period) DO UPDATE SET base_salary_minor=excluded.base_salary_minor, allowances_minor=excluded.allowances_minor,
       overtime_minor=excluded.overtime_minor, bonus_minor=excluded.bonus_minor, advance_minor=excluded.advance_minor,
-      deductions_minor=excluded.deductions_minor, net_salary_minor=excluded.net_salary_minor, updated_at=excluded.updated_at
+      deductions_minor=excluded.deductions_minor, debt_deduction_minor=excluded.debt_deduction_minor, net_salary_minor=excluded.net_salary_minor, updated_at=excluded.updated_at
     WHERE employee_payroll.status = 'draft'
-  `).run(id, employeeId, period, base, allowances, overtime, bonus, advance, deductions, net, actor(req), now(), now());
+  `).run(id, employeeId, period, base, allowances, overtime, bonus, advance, deductions, debtDeduction, net, actor(req), now(), now());
   const payroll = getDatabase().prepare('SELECT * FROM employee_payroll WHERE employee_id = ? AND period = ?').get(employeeId, period);
   if (!writeResult.changes && (payroll as { status?: string } | undefined)?.status === 'paid') return fail(res, 409, 'Paid payroll cannot be edited');
   res.status(201).json({ payroll });
@@ -144,13 +147,14 @@ router.post('/:employeeId/payroll/:period/pay', WRITE, (req, res) => {
   const employeeId = String(req.params.employeeId);
   const period = String(req.params.period);
   const db = getDatabase();
-  const payroll = db.prepare('SELECT * FROM employee_payroll WHERE employee_id = ? AND period = ?').get(employeeId, period) as { id: string; status: string; net_salary_minor: number } | undefined;
+  const payroll = db.prepare('SELECT * FROM employee_payroll WHERE employee_id = ? AND period = ?').get(employeeId, period) as { id: string; status: string; net_salary_minor: number; debt_deduction_minor: number } | undefined;
   if (!payroll) return fail(res, 404, 'Payroll not found');
   if (payroll.status !== 'draft') return fail(res, 409, 'Payroll is already paid');
   db.transaction(() => {
     db.prepare("UPDATE employee_payroll SET status='paid', paid_at=?, updated_at=? WHERE id=? AND status='draft'").run(now(), now(), payroll.id);
-    // Payroll is an employer-to-employee payment, not a repayment of staff meal debt.
-    // Keep payroll status separate from the employee consumption ledger.
+    if (payroll.debt_deduction_minor > 0) {
+      db.prepare("INSERT INTO employee_ledger (id, employee_id, entry_type, amount_minor, note, reference, created_by, created_at) VALUES (?, ?, 'payment', ?, ?, ?, ?, ?)").run(randomUUID(), employeeId, payroll.debt_deduction_minor, 'Staff debt deducted from payroll ' + period, 'payroll-debt:' + period, actor(req), now());
+    }
   })();
   res.json({ payroll: db.prepare('SELECT * FROM employee_payroll WHERE id = ?').get(payroll.id) });
 });
