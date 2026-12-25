@@ -313,24 +313,28 @@ async function main() {
         body: JSON.stringify({ status: 'cancelled', reason: 'Regression test' }),
       });
       assertEqual(cancelled.status, 200, 'staff order cancellation succeeds');
-      const balance = db.prepare(`
+      const balance = db
+        .prepare(`
         SELECT COALESCE(SUM(CASE
           WHEN entry_type IN ('consumption', 'debit', 'adjustment_debit') THEN amount_minor
           ELSE -amount_minor
         END), 0) AS total
         FROM employee_ledger WHERE employee_id = ?
-      `).get(employeeId) as any;
+      `)
+        .get(employeeId) as any;
       assertEqual(
         balance.total,
         0,
         'cancelled staff order no longer contributes to employee debt',
       );
-      const reversal = db.prepare(`
+      const reversal = db
+        .prepare(`
         SELECT COUNT(*) AS count, COALESCE(SUM(amount_minor), 0) AS total
         FROM employee_ledger
         WHERE employee_id = ? AND entry_type = 'payment'
           AND reference = ?
-      `).get(employeeId, 'staff-order-cancel:' + String(staffOrder.id)) as any;
+      `)
+        .get(employeeId, 'staff-order-cancel:' + String(staffOrder.id)) as any;
       assertEqual(reversal.count, 1, 'cancellation writes exactly one reversal ledger entry');
       assertEqual(reversal.total, 10000, 'reversal equals the original staff consumption');
 
@@ -370,12 +374,14 @@ async function main() {
         },
       );
       assertEqual(firstItemCancel.status, 200, 'partial staff-order item cancellation succeeds');
-      const partialBalance = db.prepare(`
+      const partialBalance = db
+        .prepare(`
         SELECT COALESCE(SUM(CASE
           WHEN entry_type IN ('consumption', 'debit', 'adjustment_debit') THEN amount_minor
           ELSE -amount_minor
         END), 0) AS total FROM employee_ledger WHERE employee_id = ?
-      `).get(employeeId) as any;
+      `)
+        .get(employeeId) as any;
       assertEqual(
         partialBalance.total,
         10000,
@@ -391,12 +397,14 @@ async function main() {
         },
       );
       assertEqual(finalItemCancel.status, 200, 'cancelling the final staff-order item succeeds');
-      const finalBalance = db.prepare(`
+      const finalBalance = db
+        .prepare(`
         SELECT COALESCE(SUM(CASE
           WHEN entry_type IN ('consumption', 'debit', 'adjustment_debit') THEN amount_minor
           ELSE -amount_minor
         END), 0) AS total FROM employee_ledger WHERE employee_id = ?
-      `).get(employeeId) as any;
+      `)
+        .get(employeeId) as any;
       assertEqual(
         finalBalance.total,
         0,
@@ -409,11 +417,13 @@ async function main() {
         body: JSON.stringify({ status: 'cancelled', reason: 'Retry' }),
       });
       assertEqual(retry.status, 200, 'repeated cancellation is safely idempotent');
-      const reversalCount = db.prepare(`
+      const reversalCount = db
+        .prepare(`
         SELECT COUNT(*) AS count FROM employee_ledger
         WHERE employee_id = ? AND entry_type = 'payment'
           AND reference = ?
-      `).get(employeeId, 'staff-order-cancel:' + String(staffOrder.id)) as any;
+      `)
+        .get(employeeId, 'staff-order-cancel:' + String(staffOrder.id)) as any;
       assertEqual(reversalCount.count, 1, 'retry does not duplicate the employee ledger reversal');
     }
 
