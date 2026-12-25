@@ -2171,8 +2171,14 @@ export default function POSPage() {
       orderItems,
     );
 
-  const buildCurrentCartFingerprint = (orderItems = cart.items.map(cartItemToOrderItem)) =>
-    buildCartFingerprint(cart, orderItems);
+  const buildCurrentCartFingerprint = (orderItems = cart.items.map(cartItemToOrderItem)) => {
+    const fingerprint = buildCartFingerprint(cart, orderItems);
+    if (!staffOrderEmployeeId) return fingerprint;
+    return JSON.stringify({
+      ...(JSON.parse(fingerprint) as Record<string, unknown>),
+      employee_id: staffOrderEmployeeId,
+    });
+  };
 
   const handlePlaceOrder = async () => {
     if (!validateOrderPreflight()) return;
@@ -2687,6 +2693,7 @@ export default function POSPage() {
       if (!savePostpaidAttempt(attempt, originUserId)) throw new OrderAttemptStorageError();
 
       const orderPayload = {
+        employee_id: staffOrderEmployeeId || undefined,
         type: cart.orderType,
         table_id: cart.orderType === 'dine_in' ? cart.tableId : undefined,
         customer_id: cart.customerId || undefined,
