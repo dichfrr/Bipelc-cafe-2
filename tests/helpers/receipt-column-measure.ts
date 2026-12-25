@@ -1,3 +1,5 @@
+import { usePosSettingsStore } from '../../frontend/src/store/pos-settings';
+
 /**
  * Receipt column measurement (test-only).
  *
@@ -12,6 +14,8 @@
  * statement of the column budget it laid out for: its cell count is measured
  * from the bytes, not from the `columns` argument the caller passed.
  */
+
+usePosSettingsStore.setState({ language: 'en' });
 
 type CommandTable = (command: number) => number;
 
