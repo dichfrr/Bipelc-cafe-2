@@ -83,14 +83,35 @@ router.post('/:employeeId/ledger', WRITE, (req, res) => {
   if (!employeeExists(employeeId)) return fail(res, 404, 'Employee not found');
   const body = req.body && typeof req.body === 'object' ? req.body : {};
   const type = body.entry_type;
-  if (!['payment', 'adjustment_debit', 'adjustment_credit'].includes(type)) return fail(res, 400, 'Invalid ledger entry_type');
+  if (!['consumption', 'payment', 'adjustment_debit', 'adjustment_credit'].includes(type)) return fail(res, 400, 'Invalid ledger entry_type');
   const amount = money(body.amount_minor);
   if (amount === null || amount === 0) return fail(res, 400, 'amount_minor must be a positive integer');
   const note = typeof body.note === 'string' ? body.note.trim().slice(0, 500) : '';
   const reference = typeof body.reference === 'string' ? body.reference.trim().slice(0, 120) : null;
+  const db = getDatabase();
   const id = randomUUID();
-  getDatabase().prepare('INSERT INTO employee_ledger (id, employee_id, entry_type, amount_minor, note, reference, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(id, employeeId, type, amount, note || null, reference, actor(req), now());
-  res.status(201).json({ entry: getDatabase().prepare('SELECT * FROM employee_ledger WHERE id = ?').get(id) });
+  const timestamp = now();
+  try {
+    db.transaction(() => {
+      if (type === 'consumption') {
+        const policy = db.prepare('SELECT * FROM employee_finance_policy WHERE employee_id = ?').get(employeeId) as
+          | { enabled: number; daily_limit_minor: number | null; monthly_limit_minor: number | null; debt_limit_minor: number | null }
+          | undefined;
+        if (!policy?.enabled) throw Object.assign(new Error('Staff ordering is disabled for this employee'), { statusCode: 409 });
+        const daily = db.prepare("SELECT COALESCE(SUM(amount_minor),0) AS total FROM employee_ledger WHERE employee_id=? AND entry_type='consumption' AND substr(created_at,1,10)=substr(?,1,10)").get(employeeId, timestamp) as { total: number };
+        const monthly = db.prepare("SELECT COALESCE(SUM(amount_minor),0) AS total FROM employee_ledger WHERE employee_id=? AND entry_type='consumption' AND substr(created_at,1,7)=substr(?,1,7)").get(employeeId, timestamp) as { total: number };
+        const balance = db.prepare("SELECT COALESCE(SUM(CASE WHEN entry_type IN ('consumption','debit','adjustment_debit') THEN amount_minor ELSE -amount_minor END),0) AS total FROM employee_ledger WHERE employee_id=?").get(employeeId) as { total: number };
+        if (policy.daily_limit_minor !== null && daily.total + amount > policy.daily_limit_minor) throw Object.assign(new Error('Daily staff consumption limit exceeded'), { statusCode: 409 });
+        if (policy.monthly_limit_minor !== null && monthly.total + amount > policy.monthly_limit_minor) throw Object.assign(new Error('Monthly staff consumption limit exceeded'), { statusCode: 409 });
+        if (policy.debt_limit_minor !== null && balance.total + amount > policy.debt_limit_minor) throw Object.assign(new Error('Staff debt limit exceeded'), { statusCode: 409 });
+      }
+      db.prepare('INSERT INTO employee_ledger (id, employee_id, entry_type, amount_minor, note, reference, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(id, employeeId, type, amount, note || null, reference, actor(req), timestamp);
+    })();
+  } catch (error) {
+    const typed = error as { statusCode?: number; message?: string };
+    return fail(res, typed.statusCode || 500, typed.message || 'Could not record employee ledger entry');
+  }
+  res.status(201).json({ entry: db.prepare('SELECT * FROM employee_ledger WHERE id = ?').get(id) });
 });
 
 router.post('/:employeeId/payroll', WRITE, (req, res) => {
@@ -106,7 +127,7 @@ router.post('/:employeeId/payroll', WRITE, (req, res) => {
   const net = base + allowances + overtime + bonus - advance - deductions;
   if (!Number.isSafeInteger(net) || net < 0) return fail(res, 400, 'Net salary cannot be negative or exceed safe limits');
   const id = randomUUID();
-  getDatabase().prepare(`
+  const writeResult = getDatabase().prepare(`
     INSERT INTO employee_payroll (id, employee_id, period, base_salary_minor, allowances_minor, overtime_minor, bonus_minor, advance_minor, deductions_minor, net_salary_minor, status, created_by, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?)
     ON CONFLICT(employee_id, period) DO UPDATE SET base_salary_minor=excluded.base_salary_minor, allowances_minor=excluded.allowances_minor,
@@ -115,6 +136,7 @@ router.post('/:employeeId/payroll', WRITE, (req, res) => {
     WHERE employee_payroll.status = 'draft'
   `).run(id, employeeId, period, base, allowances, overtime, bonus, advance, deductions, net, actor(req), now(), now());
   const payroll = getDatabase().prepare('SELECT * FROM employee_payroll WHERE employee_id = ? AND period = ?').get(employeeId, period);
+  if (!writeResult.changes && (payroll as { status?: string } | undefined)?.status === 'paid') return fail(res, 409, 'Paid payroll cannot be edited');
   res.status(201).json({ payroll });
 });
 
