@@ -63,6 +63,8 @@ interface Props {
   onCancelExistingOrderMode?: () => void;
   staffOrderEmployeeId?: string;
   onStaffOrderEmployeeChange?: (employeeId: string) => void;
+  staffOrderOverrideReason?: string;
+  onStaffOrderOverrideReasonChange?: (reason: string) => void;
 }
 
 type StaffOrderEmployee = {
@@ -238,6 +240,8 @@ export default function CartPanel({
   onCancelExistingOrderMode,
   staffOrderEmployeeId = '',
   onStaffOrderEmployeeChange,
+  staffOrderOverrideReason = '',
+  onStaffOrderOverrideReasonChange,
 }: Props) {
   const cart = useCartStore();
   const heldOrders = useHeldOrdersStore();
@@ -593,6 +597,25 @@ export default function CartPanel({
                   ? 'قیمت پرسنلی و سقف مجاز هنگام ثبت سفارش از سرور محاسبه می‌شود؛ پیش‌نمایش سبد ممکن است قیمت عادی را نشان دهد.'
                   : 'Staff prices and limits are checked at submission; this cart preview may still show regular menu prices.'}
               </p>
+            )}
+            {staffOrderEmployeeId && tenantCan(currentTenant, 'staff.privileged.manage') && (
+              <div className="space-y-1 px-1">
+                <label htmlFor="staff-order-override-reason" className="block text-[11px] font-medium text-muted-foreground">
+                  {currentTenant?.language === 'fa'
+                    ? 'دلیل عبور مدیر از سقف (فقط در صورت نیاز)'
+                    : 'Manager limit-override reason (only if needed)'}
+                </label>
+                <input
+                  id="staff-order-override-reason"
+                  type="text"
+                  maxLength={500}
+                  value={staffOrderOverrideReason}
+                  onChange={(event) => onStaffOrderOverrideReasonChange?.(event.target.value)}
+                  placeholder={currentTenant?.language === 'fa' ? 'حداقل ۱۰ نویسه؛ فقط برای عبور از محدودیت' : 'At least 10 characters; only used if a limit is exceeded'}
+                  className="w-full rounded-md border border-border bg-background px-2.5 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-brand/30"
+                  data-testid="staff-order-override-reason"
+                />
+              </div>
             )}
           </div>
         )}

@@ -320,6 +320,7 @@ export default function POSPage() {
   const [search, setSearch] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [staffOrderEmployeeId, setStaffOrderEmployeeId] = useState('');
+  const [staffOrderOverrideReason, setStaffOrderOverrideReason] = useState('');
   const [mobileCartOpen, setMobileCartOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [showPrintMenuModal, setShowPrintMenuModal] = useState(false);
@@ -2304,6 +2305,9 @@ export default function POSPage() {
           table_id: staffOrderEmployeeId ? null : cart.tableId,
           customer_id: staffOrderEmployeeId ? null : cart.customerId,
           staff_employee_id: staffOrderEmployeeId || undefined,
+          ...(staffOrderOverrideReason.trim()
+            ? { staff_order_override_reason: staffOrderOverrideReason.trim() }
+            : {}),
           type: staffOrderEmployeeId ? 'takeaway' : cart.orderType,
           guest_count: cart.guestCount,
           special_instructions: cart.orderNotes || undefined,
@@ -2463,7 +2467,10 @@ export default function POSPage() {
           toast.success(t('orderPlaced', { number: data.order.order_number }));
         }
         orderForKot = data.order as Order;
-        if (staffOrderEmployeeId) setStaffOrderEmployeeId('');
+        if (staffOrderEmployeeId) {
+          setStaffOrderEmployeeId('');
+          setStaffOrderOverrideReason('');
+        }
       }
 
       if (cart.tableId) {
@@ -3905,7 +3912,12 @@ export default function POSPage() {
       cart.clearCart();
     },
     staffOrderEmployeeId,
-    onStaffOrderEmployeeChange: setStaffOrderEmployeeId,
+    onStaffOrderEmployeeChange: (employeeId: string) => {
+      setStaffOrderEmployeeId(employeeId);
+      setStaffOrderOverrideReason('');
+    },
+    staffOrderOverrideReason,
+    onStaffOrderOverrideReasonChange: setStaffOrderOverrideReason,
   };
 
   const itemCount = cart.itemCount();
