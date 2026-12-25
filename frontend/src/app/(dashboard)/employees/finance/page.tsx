@@ -140,7 +140,7 @@ export default function EmployeeFinancePage() {
 
   const saveEmployeePrice = async (productId: string) => {
     const draft = priceDrafts[productId] || { price_minor: '', is_free: false };
-    if (!draft.is_free && (!/^\\d+$/.test(draft.price_minor) || Number(draft.price_minor) < 0)) {
+    if (!draft.is_free && (!/^\d+$/.test(draft.price_minor) || Number(draft.price_minor) < 0)) {
       toast.error('قیمت باید عدد صحیح و به واحد خرد پول باشد');
       return;
     }
