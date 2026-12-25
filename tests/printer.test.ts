@@ -2041,6 +2041,7 @@ console.log(
   );
 
   // 2. Frontend raw ESC/POS encoder tests
+  usePosSettingsStore.setState({ language: 'en' });
   const frontendModules = loadFrontendPrinterModules();
   const { buildClassicReceiptBytes, buildCompactReceiptBytes, buildDetailedReceiptBytes } =
     frontendModules.receiptEncoder;
@@ -2098,8 +2099,6 @@ console.log(
     detailed: ['IRR100,000.00', 'IRR9,000.00', 'IRR99,000.00'],
     'tax-bill': ['IRR100,000.00', 'IRR10,000.00', 'IRR9,000.00', 'IRR99,000.00'],
   };
-
-  usePosSettingsStore.setState({ language: 'en' });
 
   for (const enc of encoders) {
     for (const useUnicode of [false, true]) {
