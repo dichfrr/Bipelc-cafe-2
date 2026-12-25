@@ -137,7 +137,7 @@ export default function EmployeeFinancePage() {
     try {
       await api.post('/employee-finance/' + employeeId + '/payroll/' + period + '/pay');
       toast.success('پرداخت حقوق ثبت شد');
-      await loadFinance();
+      await refreshFinance();
     } catch (error: unknown) {
       toast.error((error as { response?: { data?: { error?: string } } })?.response?.data?.error || 'پرداخت حقوق انجام نشد');
     }
