@@ -132,13 +132,15 @@ async function runAsyncTests() {
   await frontend.loadLocaleMessages('en');
 
   // 1. generateKotHtml tests
-  const htmlWithSpecialInstructions = frontend.kotWebPrint.generateKotHtml({
-    ...baseOrder,
-    special_instructions: 'Allergic to shellfish',
-    items,
-  } as any,
-  { language: 'en' },
-);
+  const htmlWithSpecialInstructions =
+    frontend.kotWebPrint.generateKotHtml(
+      {
+        ...baseOrder,
+        special_instructions: 'Allergic to shellfish',
+        items,
+      } as any,
+      { language: 'en' },
+    );
   assert.ok(
     htmlWithSpecialInstructions.includes('!! Note: Allergic to shellfish'),
     'generateKotHtml renders bold banner with note',
@@ -151,39 +153,42 @@ async function runAsyncTests() {
   const htmlNoteIdx = htmlWithSpecialInstructions.indexOf('!! Note: Allergic to shellfish');
   assert.ok(htmlNoteIdx < htmlItemIdx, 'HTML note banner appears above items');
 
-  const htmlWithFallback = frontend.kotWebPrint.generateKotHtml({
-    ...baseOrder,
-    special_instructions: '',
-    order_notes: 'Extra spicy',
-    items,
-  } as any,
-  { language: 'en' },
-);
+  const htmlWithFallback = frontend.kotWebPrint.generateKotHtml(
+    {
+      ...baseOrder,
+      special_instructions: '',
+      order_notes: 'Extra spicy',
+      items,
+    } as any,
+    { language: 'en' },
+  );
   assert.ok(
     htmlWithFallback.includes('!! Note: Extra spicy'),
     'generateKotHtml falls back to order_notes',
   );
 
-  const htmlBlank = frontend.kotWebPrint.generateKotHtml({
-    ...baseOrder,
-    special_instructions: '   ',
-    items,
-  } as any,
-  { language: 'en' },
-);
+  const htmlBlank = frontend.kotWebPrint.generateKotHtml(
+    {
+      ...baseOrder,
+      special_instructions: '   ',
+      items,
+    } as any,
+    { language: 'en' },
+  );
   assert.equal(
     htmlBlank.includes('!! Note:'),
     false,
     'generateKotHtml omits note banner when blank',
   );
 
-  const htmlEscaping = frontend.kotWebPrint.generateKotHtml({
-    ...baseOrder,
-    special_instructions: '<script>alert("xss")</script> & "nuts"',
-    items,
-  } as any,
-  { language: 'en' },
-);
+  const htmlEscaping = frontend.kotWebPrint.generateKotHtml(
+    {
+      ...baseOrder,
+      special_instructions: '<script>alert("xss")</script> & "nuts"',
+      items,
+    } as any,
+    { language: 'en' },
+  );
   assert.ok(
     htmlEscaping.includes(
       '&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt; &amp; &quot;nuts&quot;',
