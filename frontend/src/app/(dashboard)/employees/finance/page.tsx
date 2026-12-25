@@ -1,0 +1,175 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import api from '@/lib/api';
+import toast from 'react-hot-toast';
+
+type Employee = { id: string; first_name: string; last_name: string; employee_number: string; employment_status: string };
+type Finance = {
+  policy: { enabled: number; daily_limit_minor: number | null; monthly_limit_minor: number | null; debt_limit_minor: number | null } | null;
+  ledger: Array<{ id: string; entry_type: string; amount_minor: number; note: string | null; created_at: string }>;
+  payroll: Array<{ id: string; period: string; net_salary_minor: number; status: string }>;
+  balance: { balance_minor: number };
+};
+
+const inputClass = 'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground';
+const labelClass = 'mb-1 block text-sm font-medium text-foreground';
+
+export default function EmployeeFinancePage() {
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [employeeId, setEmployeeId] = useState('');
+  const [data, setData] = useState<Finance | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [policy, setPolicy] = useState({ enabled: false, daily: '', monthly: '', debt: '' });
+  const [ledger, setLedger] = useState({ entry_type: 'payment', amount_minor: '', note: '' });
+  const [payroll, setPayroll] = useState({ period: new Date().toISOString().slice(0,7), base: '', allowances: '', overtime: '', bonus: '', advance: '', deductions: '' });
+
+  const loadEmployees = useCallback(async () => {
+    try {
+      const response = await api.get('/employees');
+      const list = (response.data.employees || []) as Employee[];
+      setEmployees(list);
+      if (!employeeId && list.length) setEmployeeId(list[0].id);
+    } catch { toast.error('بارگذاری فهرست کارکنان انجام نشد'); }
+  }, [employeeId]);
+
+  const loadFinance = useCallback(async () => {
+    if (!employeeId) { setData(null); return; }
+    setLoading(true);
+    try {
+      const response = await api.get('/employee-finance/' + employeeId);
+      const result = response.data as Finance;
+      setData(result);
+      setPolicy({
+        enabled: result.policy?.enabled === 1,
+        daily: result.policy?.daily_limit_minor == null ? '' : String(result.policy.daily_limit_minor),
+        monthly: result.policy?.monthly_limit_minor == null ? '' : String(result.policy.monthly_limit_minor),
+        debt: result.policy?.debt_limit_minor == null ? '' : String(result.policy.debt_limit_minor),
+      });
+    } catch { toast.error('بارگذاری اطلاعات مالی پرسنل انجام نشد'); }
+    finally { setLoading(false); }
+  }, [employeeId]);
+
+  useEffect(() => { void loadEmployees(); }, [loadEmployees]);
+  useEffect(() => { void loadFinance(); }, [loadFinance]);
+
+  const savePolicy = async () => {
+    setSaving(true);
+    try {
+      const parse = (v: string) => v.trim() === '' ? null : Number(v);
+      await api.put('/employee-finance/' + employeeId + '/policy', {
+        enabled: policy.enabled,
+        daily_limit_minor: parse(policy.daily),
+        monthly_limit_minor: parse(policy.monthly),
+        debt_limit_minor: parse(policy.debt),
+      });
+      toast.success('محدودیت‌های مصرف ذخیره شد');
+      await loadFinance();
+    } catch (error: unknown) {
+      toast.error((error as { response?: { data?: { error?: string } } })?.response?.data?.error || 'ذخیره محدودیت‌ها انجام نشد');
+    } finally { setSaving(false); }
+  };
+
+  const addLedgerEntry = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      await api.post('/employee-finance/' + employeeId + '/ledger', {
+        entry_type: ledger.entry_type,
+        amount_minor: Number(ledger.amount_minor),
+        note: ledger.note,
+      });
+      setLedger({ entry_type: 'payment', amount_minor: '', note: '' });
+      toast.success('تراکنش ثبت شد');
+      await loadFinance();
+    } catch (error: unknown) {
+      toast.error((error as { response?: { data?: { error?: string } } })?.response?.data?.error || 'ثبت تراکنش انجام نشد');
+    } finally { setSaving(false); }
+  };
+
+  const savePayroll = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      await api.post('/employee-finance/' + employeeId + '/payroll', {
+        period: payroll.period,
+        base_salary_minor: Number(payroll.base || 0),
+        allowances_minor: Number(payroll.allowances || 0),
+        overtime_minor: Number(payroll.overtime || 0),
+        bonus_minor: Number(payroll.bonus || 0),
+        advance_minor: Number(payroll.advance || 0),
+        deductions_minor: Number(payroll.deductions || 0),
+      });
+      toast.success('فیش حقوقی پیش‌نویس ذخیره شد');
+      await loadFinance();
+    } catch (error: unknown) {
+      toast.error((error as { response?: { data?: { error?: string } } })?.response?.data?.error || 'ثبت حقوق انجام نشد');
+    } finally { setSaving(false); }
+  };
+
+  const payPayroll = async (period: string) => {
+    if (!window.confirm('پرداخت این فیش ثبت شود؟ این عملیات در دفتر حساب نیز ثبت می‌شود.')) return;
+    try {
+      await api.post('/employee-finance/' + employeeId + '/payroll/' + period + '/pay');
+      toast.success('پرداخت حقوق ثبت شد');
+      await loadFinance();
+    } catch (error: unknown) {
+      toast.error((error as { response?: { data?: { error?: string } } })?.response?.data?.error || 'پرداخت حقوق انجام نشد');
+    }
+  };
+
+  const moneyLabel = (value: number | null | undefined) => Number(value || 0).toLocaleString('fa-IR');
+
+  return (
+    <div className="space-y-5" dir="rtl">
+      <div>
+        <h1 className="text-2xl font-bold text-foreground">مالی و حقوق پرسنل</h1>
+        <p className="mt-1 text-sm text-muted-foreground">سقف مصرف، دفتر بدهی و فیش حقوقی کارکنان</p>
+      </div>
+      <section className="rounded-xl border border-border bg-card p-4 space-y-3">
+        <label className={labelClass}>انتخاب کارمند</label>
+        <select className={inputClass} value={employeeId} onChange={(e) => setEmployeeId(e.target.value)}>
+          <option value="">انتخاب کنید</option>
+          {employees.map((employee) => <option key={employee.id} value={employee.id}>{employee.first_name} {employee.last_name} — {employee.employee_number}</option>)}
+        </select>
+        {data && <div className="rounded-lg bg-muted p-3"><span className="text-sm text-muted-foreground">مانده حساب (واحد خرد پول فروشگاه)</span><div className="text-2xl font-bold tabular-nums">{moneyLabel(data.balance?.balance_minor)}</div></div>}
+      </section>
+      {employeeId && <>
+        <section className="rounded-xl border border-border bg-card p-4 space-y-3">
+          <h2 className="font-semibold">محدودیت سفارش پرسنلی</h2>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={policy.enabled} onChange={(e) => setPolicy({ ...policy, enabled: e.target.checked })} /> سفارش پرسنلی فعال باشد</label>
+          <p className="text-xs text-muted-foreground">مبالغ را به کوچک‌ترین واحد پول فروشگاه وارد کنید. خالی گذاشتن هر سقف یعنی بدون محدودیت برای همان مورد.</p>
+          <div className="grid gap-3 md:grid-cols-3">
+            <label><span className={labelClass}>سقف روزانه</span><input className={inputClass} inputMode="numeric" value={policy.daily} onChange={(e) => setPolicy({ ...policy, daily: e.target.value })} /></label>
+            <label><span className={labelClass}>سقف ماهانه</span><input className={inputClass} inputMode="numeric" value={policy.monthly} onChange={(e) => setPolicy({ ...policy, monthly: e.target.value })} /></label>
+            <label><span className={labelClass}>سقف بدهی</span><input className={inputClass} inputMode="numeric" value={policy.debt} onChange={(e) => setPolicy({ ...policy, debt: e.target.value })} /></label>
+          </div>
+          <button disabled={saving} onClick={() => void savePolicy()} className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50">ذخیره محدودیت‌ها</button>
+        </section>
+        <section className="rounded-xl border border-border bg-card p-4 space-y-3">
+          <h2 className="font-semibold">ثبت در دفتر حساب</h2>
+          <form onSubmit={addLedgerEntry} className="grid gap-3 md:grid-cols-4">
+            <select className={inputClass} value={ledger.entry_type} onChange={(e) => setLedger({ ...ledger, entry_type: e.target.value })}>
+              <option value="payment">پرداخت / تسویه</option><option value="adjustment_debit">افزایش بدهی</option><option value="adjustment_credit">کاهش بدهی</option>
+            </select>
+            <input required min="1" type="number" className={inputClass} placeholder="مبلغ به واحد خرد پول" value={ledger.amount_minor} onChange={(e) => setLedger({ ...ledger, amount_minor: e.target.value })} />
+            <input className={inputClass} placeholder="توضیحات" value={ledger.note} onChange={(e) => setLedger({ ...ledger, note: e.target.value })} />
+            <button disabled={saving} className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50">ثبت تراکنش</button>
+          </form>
+          <div className="space-y-2">{data?.ledger.map((entry) => <div key={entry.id} className="flex flex-wrap justify-between gap-2 border-b border-border py-2 text-sm"><span>{entry.note || entry.entry_type} <span className="text-muted-foreground">{new Date(entry.created_at).toLocaleString('fa-IR')}</span></span><strong className="tabular-nums">{moneyLabel(entry.amount_minor)}</strong></div>)}</div>
+        </section>
+        <section className="rounded-xl border border-border bg-card p-4 space-y-3">
+          <h2 className="font-semibold">حقوق و دستمزد</h2>
+          <form onSubmit={savePayroll} className="grid gap-3 md:grid-cols-3">
+            <label><span className={labelClass}>دوره</span><input required type="month" className={inputClass} value={payroll.period} onChange={(e) => setPayroll({ ...payroll, period: e.target.value })} /></label>
+            {([['base','حقوق پایه'],['allowances','مزایا'],['overtime','اضافه‌کاری'],['bonus','پاداش'],['advance','مساعده'],['deductions','کسورات']] as const).map(([key,title]) => <label key={key}><span className={labelClass}>{title}</span><input type="number" min="0" className={inputClass} value={payroll[key]} onChange={(e) => setPayroll({ ...payroll, [key]: e.target.value })} /></label>)}
+            <button disabled={saving} className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50">ذخیره پیش‌نویس فیش</button>
+          </form>
+          <div className="space-y-2">{data?.payroll.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-2 text-sm"><span>{item.period} — خالص: <strong>{moneyLabel(item.net_salary_minor)}</strong> — {item.status === 'paid' ? 'پرداخت شده' : 'پیش‌نویس'}</span>{item.status === 'draft' && <button onClick={() => void payPayroll(item.period)} className="rounded-lg border border-border px-3 py-1.5">ثبت پرداخت</button>}</div>)}</div>
+        </section>
+      </>}
+      {loading && <p className="text-sm text-muted-foreground">در حال بارگذاری…</p>}
+    </div>
+  );
+}
