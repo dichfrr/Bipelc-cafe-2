@@ -116,6 +116,8 @@ const SNMP_HINT_FA =
 const DRIVER_ERROR_HINT_FA =
   'درایور چاپ داده خام را نپذیرفت. در ویندوز درایور این چاپگر را روی «Generic / Text Only» بگذارید.';
 const COVER_OPEN_HINT_FA = 'درب چاپگر را ببندید و دوباره چاپ کنید.';
+const OFFLINE_HINT_FA =
+  'ممکن است صف CUPS غیرفعال باشد. در ترمینال «cupsenable [نام چاپگر]» را اجرا کنید یا آن را در تنظیمات چاپگر فعال کنید.';
 assertEqualOrThrow(
   printFailureHint({ failureClass: 'offline', platform: 'win32', detail: SNMP_DETAIL }, t),
   FIX.cause.queue_offline_snmp,
@@ -158,8 +160,8 @@ assertEqualOrThrow(
 );
 assertEqualOrThrow(
   formatReceiptErrorToast('print failed', 'Receipt print failed', { failureClass: 'offline' }),
-  FIX.class.offline.linux,
-  'formatReceiptErrorToast uses the offline hint, CUPS text outside Electron',
+  OFFLINE_HINT_FA,
+  'formatReceiptErrorToast uses the Persian offline hint, CUPS text outside Electron',
 );
 assertEqualOrThrow(
   formatReceiptErrorToast('Use Printer Offline', 'Receipt print failed'),
@@ -198,8 +200,8 @@ assertEqualOrThrow(
     'Failed to print receipt',
     extractPrintErrorToastOptions(refused),
   ),
-  FIX.class.offline.linux,
-  'an Orders-page 502 with failure_class shows the offline fix step',
+  OFFLINE_HINT_FA,
+  'an Orders-page 502 with failure_class shows the Persian offline fix step',
 );
 // usePrinter.printBill rejects with a PrinterOperationError, which carries failure_class itself.
 const operationError = Object.assign(new Error('Network error: connect ECONNREFUSED'), {
