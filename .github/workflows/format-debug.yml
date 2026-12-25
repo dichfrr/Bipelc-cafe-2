@@ -1,0 +1,22 @@
+name: Temporary format debug
+
+on:
+  push:
+    branches:
+      - feature/bipelc-integrated-people-payroll
+    paths:
+      - .github/workflows/format-debug.yml
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Format and print target file
+        run: |
+          npx oxfmt --write tests/kot-order-notes.test.ts
+          cat tests/kot-order-notes.test.ts
