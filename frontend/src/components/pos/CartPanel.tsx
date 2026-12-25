@@ -383,7 +383,9 @@ export default function CartPanel({
     (employee) => employee.id === staffOrderEmployeeId,
   );
   const staffProductPrices = new Map(
-    (selectedStaffEmployee?.product_prices || []).map((price) => [price.product_id, price] as const),
+    (selectedStaffEmployee?.product_prices || []).map(
+      (price) => [price.product_id, price] as const,
+    ),
   );
   const currencyFractionDigits = getCurrencyFractionDigits(currentTenant?.currency || '');
   const cartUnitPrice = (item: CartItem) => {
@@ -395,8 +397,7 @@ export default function CartPanel({
         ? 0
         : Number(employeePrice.price_minor) / 10 ** currencyFractionDigits;
     }
-    const onlineSelected =
-      cart.orderType === 'online' && cart.onlinePlatform.trim().length > 0;
+    const onlineSelected = cart.orderType === 'online' && cart.onlinePlatform.trim().length > 0;
     return cartLineUnitPrice(item, onlineSelected);
   };
   const cartSubtotal = cart.items.reduce((sum, item) => {
@@ -405,9 +406,7 @@ export default function CartPanel({
       0,
     );
     return Number(
-      (sum + (cartUnitPrice(item) + addonTotal) * item.quantity).toFixed(
-        currencyFractionDigits,
-      ),
+      (sum + (cartUnitPrice(item) + addonTotal) * item.quantity).toFixed(currencyFractionDigits),
     );
   }, 0);
   const effectiveTimezone = storeTimezone || currentTenant?.timezone || 'UTC';
@@ -1127,9 +1126,7 @@ export default function CartPanel({
           </span>
           <span className="ms-auto flex flex-wrap items-baseline justify-end gap-1.5 min-w-0">
             <span className="text-xs font-semibold text-foreground">{t('subtotal')}</span>
-            <span className="text-sm font-bold text-brand tabular-nums">
-              {fmt(cartSubtotal)}
-            </span>
+            <span className="text-sm font-bold text-brand tabular-nums">{fmt(cartSubtotal)}</span>
           </span>
         </div>
         {(appliedCharges.length > 0 || addableCharges.length > 0) && (
