@@ -2300,7 +2300,7 @@ console.log(
     const narrow = buildClassicReceiptBytes(
       frontendBill,
       frontendTenant,
-      { paperWidth: 58, useUnicode },
+      { paperWidth: 58, useUnicode, languages: ['en'] },
       narrowWarnings,
     );
     const visibleLines = visibleRawPrinterLines(narrow);
