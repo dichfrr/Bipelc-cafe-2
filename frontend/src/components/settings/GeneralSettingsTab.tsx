@@ -20,15 +20,10 @@ import {
   type CalendarMode,
 } from '@/lib/countries';
 import { dialCodeFor } from '@/lib/phone';
-import { usePosSettingsStore } from '@/store/pos-settings';
 import { useAuthStore } from '@/store/auth';
-import { LANGUAGES, TENANT_STATUS_LABEL_KEYS, type Language } from '@/lib/i18n';
+import { TENANT_STATUS_LABEL_KEYS } from '@/lib/i18n';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
-
-const SELECTABLE_LANGUAGES: Language[] = (Object.keys(LANGUAGES) as Language[]).filter(
-  (lang) => LANGUAGES[lang].selectable,
-);
 
 const BUSINESS_DAY_START_OPTIONS = [
   { value: '00:00', label: '00:00 (12:00 AM)' },
@@ -147,17 +142,6 @@ export function GeneralSettingsTab({
   const tCommon = useTranslations('common');
   const locale = useLocale();
   const { currentTenant } = useAuthStore();
-  const language = usePosSettingsStore((state) => state.language);
-  const setLanguage = usePosSettingsStore((state) => state.setLanguage);
-  const languageRequestId = useRef(0);
-
-  useEffect(
-    () => () => {
-      languageRequestId.current += 1;
-    },
-    [],
-  );
-
   const sortedCountries = useMemo(() => sortCountriesByLocalizedName(COUNTRIES, locale), [locale]);
   const thermalLogoPreview = useMemo(
     () => getThermalPreviewDataUrl(form.receiptLogoRaster),
@@ -939,36 +923,6 @@ export function GeneralSettingsTab({
             >
               {tenantStatusLabel(currentTenant?.status, tCommon)}
             </span>
-          </div>
-          <div>
-            <p className="text-sm text-muted-foreground mb-1">{t('languages')}</p>
-            <select
-              value={language}
-              disabled={!isAdmin}
-              onChange={(e) => {
-                if (!isAdmin) return;
-                const lang = e.target.value as Language;
-                const prev = usePosSettingsStore.getState().language;
-                const requestId = ++languageRequestId.current;
-                setLanguage(lang);
-                api.put('/settings/business', { language: lang }).catch(() => {
-                  if (
-                    requestId === languageRequestId.current &&
-                    usePosSettingsStore.getState().language === lang
-                  ) {
-                    setLanguage(prev);
-                    toast.error(t('saveFailed'));
-                  }
-                });
-              }}
-              className="block w-full rounded-md border-border shadow-sm focus:border-brand focus:ring-brand sm:text-sm px-3 py-2 border disabled:bg-muted disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {SELECTABLE_LANGUAGES.map((lang) => (
-                <option key={lang} value={lang}>
-                  {LANGUAGES[lang].nativeName}
-                </option>
-              ))}
-            </select>
           </div>
         </div>
       </div>
