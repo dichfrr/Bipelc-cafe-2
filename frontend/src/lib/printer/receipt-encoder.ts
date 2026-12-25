@@ -628,7 +628,8 @@ export function buildClassicReceiptBytes(
   const fractionDigits = getCurrencyFractionDigits(currencyCode);
   const locale = getCountryByCode(tenant.country)?.locale ?? 'en-US';
   const env = buildReceiptEnvironment(bill, tenant, opts, cols);
-  const { header, meta, customer, items, breakdown, totals, payments } = env;
+  const { header, meta, customer, items, breakdown, totals, payments, messages, languages } = env;
+  const primaryLang = languages[0];
   const safePrinterText = safePrinterTextForLanguage(primaryLang, useUnicode, opts.capabilities);
   const padRow = (left: string, right: string, _columns?: number): string => {
     void _columns;
