@@ -45,8 +45,19 @@ import { getCurrencyFractionDigits } from '@countries';
 import { isTerminalItemStatus } from '../../../../shared/order-item-status';
 import { formatScheduledInstantForDisplay, parseScheduledForInput } from '@/lib/scheduled-time';
 
+type StaffOrderEmployee = {
+  id: string;
+  first_name: string;
+  last_name: string;
+  display_name: string | null;
+  employee_number: string;
+};
+
 interface Props {
   tables: Table[];
+  staffEmployees?: StaffOrderEmployee[];
+  staffOrderEmployeeId?: string;
+  onStaffOrderEmployeeChange?: (employeeId: string) => void;
   currency: string;
   submitting: boolean;
   onPlaceOrder: () => void;
@@ -213,6 +224,9 @@ function ItemQuantityControl({
 
 export default function CartPanel({
   tables,
+  staffEmployees = [],
+  staffOrderEmployeeId = '',
+  onStaffOrderEmployeeChange,
   submitting,
   onPlaceOrder,
   onSendToPayment,
@@ -1156,6 +1170,27 @@ export default function CartPanel({
                 <span>{fmt(chargeTotal)}</span>
               </div>
             )}
+          </div>
+        )}
+        {!existingOrder && staffEmployees.length > 0 && (
+          <div className="mb-2 rounded-lg border border-border p-2">
+            <label htmlFor="pos-staff-order" className="mb-1 block text-xs font-medium text-muted-foreground">
+              ثبت سفارش برای پرسنل
+            </label>
+            <select
+              id="pos-staff-order"
+              value={staffOrderEmployeeId}
+              onChange={(event) => onStaffOrderEmployeeChange?.(event.target.value)}
+              disabled={submitting}
+              className="w-full rounded-md border border-border bg-background px-2 py-2 text-sm text-foreground"
+            >
+              <option value="">سفارش عادی</option>
+              {staffEmployees.map((employee) => (
+                <option key={employee.id} value={employee.id}>
+                  {employee.display_name || [employee.first_name, employee.last_name].filter(Boolean).join(' ')} — {employee.employee_number}
+                </option>
+              ))}
+            </select>
           </div>
         )}
         <div className="flex flex-wrap gap-2">
