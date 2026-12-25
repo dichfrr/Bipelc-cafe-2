@@ -211,13 +211,13 @@ test.describe('Database Settings JSON Export and Import', () => {
     const snapshotResponse = await page.request.get(`${BASE}/api/db/export`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    expect(snapshotResponse.ok(), 'the owner can read the current database schema version').toBeTruthy();
+    expect(snapshotResponse.ok(), 'database schema export is available').toBeTruthy();
     const snapshot = await snapshotResponse.json();
     const existingCategories = snapshot.data.categories as { id: string; is_active?: number }[];
     const existingCategory =
       existingCategories.find((category) => Number(category.is_active) === 1) ??
       existingCategories[0];
-    expect(existingCategory, 'the test database has a category for its imported product').toBeTruthy();
+    expect(existingCategory, 'an active product category exists').toBeTruthy();
 
     const fixtureTimestamp = '2020-01-01 00:00:00';
 
