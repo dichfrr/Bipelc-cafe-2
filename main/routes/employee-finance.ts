@@ -395,37 +395,33 @@ router.post('/:employeeId/payroll/:period/pay', WRITE, (req, res) => {
   if (!payroll) return fail(res, 404, 'Payroll not found');
   if (payroll.status !== 'draft') return fail(res, 409, 'Payroll is already paid');
 
-  db.transaction(() => {
-    const updated = db
-      .prepare(`
-        UPDATE employee_payroll
-        SET status = 'paid', paid_at = ?, updated_at = ?
-        WHERE id = ? AND status = 'draft'
-      `)
-      .run(now(), now(), payroll.id);
-    if (updated.changes !== 1) {
-      throw Object.assign(new Error('Payroll is already paid'), { statusCode: 409 });
-    }
-
-    if (payroll.debt_deduction_minor > 0) {
-      db.prepare(`
-        INSERT INTO employee_ledger (
-          id, employee_id, entry_type, amount_minor, note, reference, created_by, created_at
-        )
-        VALUES (?, ?, 'payment', ?, ?, ?, ?, ?)
-      `).run(
-        randomUUID(),
-        employeeId,
-        payroll.debt_deduction_minor,
-        'Staff debt deducted from payroll ' + period,
-        'payroll-debt:' + period,
-        actor(req),
-        now(),
-      );
-    }
-  })();
-
-  const updatedPayroll = db.prepare('SELECT * FROM employee_payroll WHERE id = ?').get(payroll.id);
+  try {
+    db.transaction(() => {
+      const paidAt = now();
+      const update = db.prepare(
+        "UPDATE employee_payroll SET status='paid', paid_at=?, updated_at=? WHERE id=? AND status='draft'",
+      ).run(paidAt, paidAt, payroll.id);
+      if (update.changes !== 1) {
+        throw Object.assign(new Error('Payroll is already paid'), { statusCode: 409 });
+      }
+      if (payroll.debt_deduction_minor > 0) {
+        db.prepare(
+          "INSERT INTO employee_ledger (id, employee_id, entry_type, amount_minor, note, reference, created_by, created_at) VALUES (?, ?, 'payment', ?, ?, ?, ?, ?)",
+        ).run(
+          randomUUID(),
+          employeeId,
+          payroll.debt_deduction_minor,
+          'Staff debt deducted from payroll ' + period,
+          'payroll-debt:' + period,
+          actor(req),
+          paidAt,
+        );
+      }
+    })();
+  } catch (error) {
+    const typed = error as { statusCode?: number; message?: string };
+    return fail(res, typed.statusCode || 500, typed.message || 'Could not record payroll payment');
+  }
   res.json({ payroll: updatedPayroll });
 });
 
