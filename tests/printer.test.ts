@@ -2102,7 +2102,7 @@ console.log(
   for (const enc of encoders) {
     for (const useUnicode of [false, true]) {
       const warnings: Array<{ field: string; text: string; message: string }> = [];
-      const bytes = enc.fn(frontendBill, frontendTenant, { useUnicode }, warnings);
+      const bytes = enc.fn(frontendBill, frontendTenant, { useUnicode, languages: ['en'] }, warnings);
       const text = Buffer.from(bytes).toString('utf8');
 
       assert(
