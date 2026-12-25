@@ -222,20 +222,30 @@ router.post('/:employeeId/ledger', WRITE, (req, res) => {
 
         const daily = db
           .prepare(`
-            SELECT COALESCE(SUM(amount_minor), 0) AS total
-            FROM employee_ledger
-            WHERE employee_id = ?
-              AND entry_type = 'consumption'
-              AND substr(created_at, 1, 10) = substr(?, 1, 10)
+            SELECT COALESCE(SUM(amount_minor - COALESCE((
+              SELECT SUM(r.amount_minor) FROM employee_ledger r
+              WHERE r.employee_id = l.employee_id
+                AND r.entry_type = 'payment'
+                AND r.reference = 'staff-order-cancel:' || l.reference
+            ), 0)), 0) AS total
+            FROM employee_ledger l
+            WHERE l.employee_id = ?
+              AND l.entry_type = 'consumption'
+              AND substr(l.created_at, 1, 10) = substr(?, 1, 10)
           `)
           .get(employeeId, timestamp) as { total: number };
         const monthly = db
           .prepare(`
-            SELECT COALESCE(SUM(amount_minor), 0) AS total
-            FROM employee_ledger
-            WHERE employee_id = ?
-              AND entry_type = 'consumption'
-              AND substr(created_at, 1, 7) = substr(?, 1, 7)
+            SELECT COALESCE(SUM(amount_minor - COALESCE((
+              SELECT SUM(r.amount_minor) FROM employee_ledger r
+              WHERE r.employee_id = l.employee_id
+                AND r.entry_type = 'payment'
+                AND r.reference = 'staff-order-cancel:' || l.reference
+            ), 0)), 0) AS total
+            FROM employee_ledger l
+            WHERE l.employee_id = ?
+              AND l.entry_type = 'consumption'
+              AND substr(l.created_at, 1, 7) = substr(?, 1, 7)
           `)
           .get(employeeId, timestamp) as { total: number };
         const balance = employeeBalance(employeeId);
