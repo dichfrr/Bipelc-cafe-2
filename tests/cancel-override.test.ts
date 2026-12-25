@@ -298,9 +298,9 @@ async function main() {
           order_number, employee_id, type, status, subtotal, total, created_at, updated_at
         ) VALUES ('ORD-STAFF-CANCEL', ?, 'takeaway', 'pending', 100, 100, ?, ?)
       `).run(employeeId, now(), now());
-      const staffOrder = db.prepare(
-        "SELECT id FROM orders WHERE order_number = 'ORD-STAFF-CANCEL'",
-      ).get() as any;
+      const staffOrder = db
+        .prepare("SELECT id FROM orders WHERE order_number = 'ORD-STAFF-CANCEL'")
+        .get() as any;
       db.prepare(`
         INSERT INTO employee_ledger (
           id, employee_id, entry_type, amount_minor, note, reference, created_by, created_at
@@ -322,11 +322,7 @@ async function main() {
         FROM employee_ledger WHERE employee_id = ?
       `)
         .get(employeeId) as any;
-      assertEqual(
-        balance.total,
-        0,
-        'cancelled staff order no longer contributes to employee debt',
-      );
+      assertEqual(balance.total, 0, 'cancelled staff order no longer contributes to employee debt');
       const reversal = db
         .prepare(`
         SELECT COUNT(*) AS count, COALESCE(SUM(amount_minor), 0) AS total
@@ -345,9 +341,9 @@ async function main() {
           order_number, employee_id, type, status, subtotal, total, created_at, updated_at
         ) VALUES ('ORD-STAFF-PARTIAL', ?, 'takeaway', 'pending', 200, 200, ?, ?)
       `).run(employeeId, now(), now());
-      const partialOrder = db.prepare(
-        "SELECT id FROM orders WHERE order_number = 'ORD-STAFF-PARTIAL'",
-      ).get() as any;
+      const partialOrder = db
+        .prepare("SELECT id FROM orders WHERE order_number = 'ORD-STAFF-PARTIAL'")
+        .get() as any;
       const insertStaffItem = db.prepare(`
         INSERT INTO order_items (
           order_id, product_id, product_name, unit_price, quantity, subtotal,
@@ -361,9 +357,9 @@ async function main() {
           id, employee_id, entry_type, amount_minor, note, reference, created_by, created_at
         ) VALUES ('staff-consumption-partial-test', ?, 'consumption', 20000, 'Staff POS order', ?, ?, ?)
       `).run(employeeId, String(partialOrder.id), managerUserId, now());
-      const partialItems = db.prepare(
-        'SELECT id FROM order_items WHERE order_id = ? ORDER BY id ASC',
-      ).all(partialOrder.id) as any[];
+      const partialItems = db
+        .prepare('SELECT id FROM order_items WHERE order_id = ? ORDER BY id ASC')
+        .all(partialOrder.id) as any[];
       const firstItemCancel = await request(
         baseUrl,
         `/api/orders/${partialOrder.id}/items/${partialItems[0].id}/cancel`,
@@ -405,11 +401,7 @@ async function main() {
         END), 0) AS total FROM employee_ledger WHERE employee_id = ?
       `)
         .get(employeeId) as any;
-      assertEqual(
-        finalBalance.total,
-        0,
-        'cancelling the final item clears the staff receivable',
-      );
+      assertEqual(finalBalance.total, 0, 'cancelling the final item clears the staff receivable');
 
       const retry = await request(baseUrl, `/api/orders/${staffOrder.id}/status`, {
         method: 'PATCH',
