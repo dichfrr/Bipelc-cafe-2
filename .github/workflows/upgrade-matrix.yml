@@ -392,7 +392,7 @@ jobs:
           if-no-files-found: warn
 
   linux-managed-gating:
-    if: inputs.run_linux == true
+    if: github.repository == 'FreeOpenSourcePOS/FloCafe' && inputs.run_linux == true
     name: deb/rpm/snap linux-managed gating check
     runs-on: ubuntu-latest
     timeout-minutes: 30
