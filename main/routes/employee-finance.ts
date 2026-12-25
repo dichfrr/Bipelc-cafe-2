@@ -409,12 +409,16 @@ router.post('/:employeeId/payroll/:period/pay', WRITE, (req, res) => {
 
   if (!payroll) return fail(res, 404, 'Payroll not found');
   if (payroll.status !== 'draft') return fail(res, 409, 'Payroll is already paid');
-  if (payroll.debt_deduction_minor > employeeBalance(employeeId)) {
-    return fail(res, 409, 'Employee debt changed after this payroll draft; update the draft first');
-  }
-
   try {
     db.transaction(() => {
+      // Recheck inside the write transaction: an intervening ledger payment or
+      // adjustment must not let payroll deduct more debt than remains.
+      if (payroll.debt_deduction_minor > Math.max(0, employeeBalance(employeeId))) {
+        throw Object.assign(
+          new Error('Employee debt changed after this payroll draft; update the draft first'),
+          { statusCode: 409 },
+        );
+      }
       const paidAt = now();
       const update = db
         .prepare(
