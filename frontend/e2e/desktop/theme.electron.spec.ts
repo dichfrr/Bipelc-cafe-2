@@ -46,7 +46,7 @@ async function navigateToAppearance(): Promise<void> {
     .waitFor({ state: 'visible', timeout: 10_000 });
 }
 
-async function clickThemeRadio(label: 'Light' | 'Dark' | 'System'): Promise<void> {
+async function clickThemeRadio(label: 'روشن' | 'تاریک' | 'سیستم'): Promise<void> {
   const radio = harness.page.getByRole('radio', { name: label, exact: true });
   await expect.poll(() => radio.isDisabled(), { timeout: 10_000 }).toBe(false);
   await radio.click();
@@ -198,7 +198,7 @@ test('real System mode follows nativeTheme.themeSource through the renderer matc
 });
 
 test('persisted theme_mode survives a full app relaunch (SQLite round-trip)', async () => {
-  await clickThemeRadio('Dark');
+  await clickThemeRadio('تاریک');
   await harness.page.waitForFunction(
     () => document.documentElement.classList.contains('dark'),
     undefined,
