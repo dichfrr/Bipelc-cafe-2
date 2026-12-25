@@ -2774,6 +2774,11 @@ router.post(
                   debt_limit_minor: number | null;
                 }
               | undefined;
+            if (!policy?.enabled) {
+              throw Object.assign(new Error('Employee ordering is no longer enabled'), {
+                statusCode: 409,
+              });
+            }
             const daily = db
               .prepare(
                 "SELECT COALESCE(SUM(amount_minor), 0) AS total FROM employee_ledger WHERE employee_id = ? AND entry_type = 'consumption' AND substr(created_at, 1, 10) = substr(?, 1, 10)",
