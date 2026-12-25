@@ -185,7 +185,7 @@ export const usePosSettingsStore = create<PosSettingsState>()(
       billingType: 'postpaid',
       serviceModel: 'finedine',
       tablesRequired: true,
-      language: 'en',
+      language: 'fa',
       // Printer defaults
       printerPaperSize: 'thermal58',
       printerEnabled: false,
