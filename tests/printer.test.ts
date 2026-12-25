@@ -2102,12 +2102,7 @@ console.log(
   for (const enc of encoders) {
     for (const useUnicode of [false, true]) {
       const warnings: Array<{ field: string; text: string; message: string }> = [];
-      const bytes = enc.fn(
-        frontendBill,
-        frontendTenant,
-        { useUnicode },
-        warnings,
-      );
+      const bytes = enc.fn(frontendBill, frontendTenant, { useUnicode }, warnings);
       const text = Buffer.from(bytes).toString('utf8');
 
       assert(
@@ -2508,8 +2503,7 @@ console.log('\n✅ Test 12: Detect connected printers (hardware discovery)');
     console.log(`   Found ${printers.length} printer(s):`);
     for (const p of printers) {
       console.log(
-        `     • ${p.name}  [${p.make} ${p.model}, ${p.connectionType}, ${p.status}` +
-          `${p.isDefault ? ', DEFAULT' : ''}]`,
+        `     • ${p.name}  [${p.make} ${p.model}, ${p.connectionType}, ${p.status}${p.isDefault ? ', DEFAULT' : ''}]`,
       );
     }
     assert('detectConnectedPrinters returns an array', Array.isArray(printers));
