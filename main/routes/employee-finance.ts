@@ -22,9 +22,7 @@ function money(value: unknown): number | null {
 
 function employeeExists(id: string): boolean {
   return Boolean(
-    getDatabase()
-      .prepare('SELECT 1 FROM employees WHERE id = ? AND archived_at IS NULL')
-      .get(id),
+    getDatabase().prepare('SELECT 1 FROM employees WHERE id = ? AND archived_at IS NULL').get(id),
   );
 }
 
@@ -56,12 +54,9 @@ function employeeBalance(employeeId: string): number {
 }
 
 // Monetary values are integer minor units in the tenant currency.
-router.get(
-  '/ordering-employees',
-  requirePermission('orders.create'),
-  (_req, res) => {
-    const employees = getDatabase()
-      .prepare(`
+router.get('/ordering-employees', requirePermission('orders.create'), (_req, res) => {
+  const employees = getDatabase()
+    .prepare(`
         SELECT e.id, e.first_name, e.last_name, e.display_name, e.employee_number
         FROM employees e
         INNER JOIN employee_finance_policy p ON p.employee_id = e.id
@@ -70,10 +65,9 @@ router.get(
           AND p.enabled = 1
         ORDER BY e.last_name, e.first_name
       `)
-      .all();
-    res.json({ employees });
-  },
-);
+    .all();
+  res.json({ employees });
+});
 
 router.get('/:employeeId', requirePermission('staff.view'), (req, res) => {
   const id = String(req.params.employeeId);
@@ -154,9 +148,7 @@ router.put('/:employeeId/prices/:productId', WRITE, (req, res) => {
   const productId = String(req.params.productId);
   if (!employeeExists(employeeId)) return fail(res, 404, 'Employee not found');
 
-  const productExists = getDatabase()
-    .prepare('SELECT 1 FROM products WHERE id = ?')
-    .get(productId);
+  const productExists = getDatabase().prepare('SELECT 1 FROM products WHERE id = ?').get(productId);
   if (!productExists) return fail(res, 404, 'Product not found');
 
   const body = req.body && typeof req.body === 'object' ? req.body : {};
@@ -180,9 +172,7 @@ router.put('/:employeeId/prices/:productId', WRITE, (req, res) => {
     .run(employeeId, productId, isFree ? 0 : price, isFree, now());
 
   const savedPrice = getDatabase()
-    .prepare(
-      'SELECT * FROM employee_product_prices WHERE employee_id = ? AND product_id = ?',
-    )
+    .prepare('SELECT * FROM employee_product_prices WHERE employee_id = ? AND product_id = ?')
     .get(employeeId, productId);
   res.json({ price: savedPrice });
 });
@@ -250,10 +240,7 @@ router.post('/:employeeId/ledger', WRITE, (req, res) => {
           .get(employeeId, timestamp) as { total: number };
         const balance = employeeBalance(employeeId);
 
-        if (
-          policy.daily_limit_minor !== null &&
-          daily.total + amount > policy.daily_limit_minor
-        ) {
+        if (policy.daily_limit_minor !== null && daily.total + amount > policy.daily_limit_minor) {
           throw Object.assign(new Error('Daily staff consumption limit exceeded'), {
             statusCode: 409,
           });
@@ -266,10 +253,7 @@ router.post('/:employeeId/ledger', WRITE, (req, res) => {
             statusCode: 409,
           });
         }
-        if (
-          policy.debt_limit_minor !== null &&
-          balance + amount > policy.debt_limit_minor
-        ) {
+        if (policy.debt_limit_minor !== null && balance + amount > policy.debt_limit_minor) {
           throw Object.assign(new Error('Staff debt limit exceeded'), { statusCode: 409 });
         }
       }
@@ -398,9 +382,11 @@ router.post('/:employeeId/payroll/:period/pay', WRITE, (req, res) => {
   try {
     db.transaction(() => {
       const paidAt = now();
-      const update = db.prepare(
-        "UPDATE employee_payroll SET status='paid', paid_at=?, updated_at=? WHERE id=? AND status='draft'",
-      ).run(paidAt, paidAt, payroll.id);
+      const update = db
+        .prepare(
+          "UPDATE employee_payroll SET status='paid', paid_at=?, updated_at=? WHERE id=? AND status='draft'",
+        )
+        .run(paidAt, paidAt, payroll.id);
       if (update.changes !== 1) {
         throw Object.assign(new Error('Payroll is already paid'), { statusCode: 409 });
       }
