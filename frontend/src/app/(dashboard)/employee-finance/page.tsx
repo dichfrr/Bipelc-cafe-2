@@ -152,7 +152,14 @@ export default function EmployeeFinancePage() {
     if (!employeeId) return;
     setSaving(true);
     try {
-      await api.put('/employee-finance/' + employeeId + '/policy', policy);
+      await api.put('/employee-finance/' + employeeId + '/policy', {
+        ...policy,
+        staff_orders_enabled: Boolean(policy.staff_orders_enabled),
+        outstanding_limit_enabled: Boolean(policy.outstanding_limit_enabled),
+        daily_limit_enabled: Boolean(policy.daily_limit_enabled),
+        monthly_limit_enabled: Boolean(policy.monthly_limit_enabled),
+        allow_manager_override: Boolean(policy.allow_manager_override),
+      });
       toast.success(tr('Employee policy saved', 'تنظیمات پرسنل ذخیره شد'));
       await load(employeeId);
     } catch (error: unknown) {
