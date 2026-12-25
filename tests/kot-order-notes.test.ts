@@ -132,11 +132,14 @@ async function runAsyncTests() {
   await frontend.loadLocaleMessages('en');
 
   // 1. generateKotHtml tests
-  const htmlWithSpecialInstructions = frontend.kotWebPrint.generateKotHtml({
-    ...baseOrder,
-    special_instructions: 'Allergic to shellfish',
-    items,
-  } as any, { language: 'en' });
+  const htmlWithSpecialInstructions = frontend.kotWebPrint.generateKotHtml(
+    {
+      ...baseOrder,
+      special_instructions: 'Allergic to shellfish',
+      items,
+    } as any,
+    { language: 'en' },
+  );
   assert.ok(
     htmlWithSpecialInstructions.includes('!! Note: Allergic to shellfish'),
     'generateKotHtml renders bold banner with note',
@@ -149,22 +152,28 @@ async function runAsyncTests() {
   const htmlNoteIdx = htmlWithSpecialInstructions.indexOf('!! Note: Allergic to shellfish');
   assert.ok(htmlNoteIdx < htmlItemIdx, 'HTML note banner appears above items');
 
-  const htmlWithFallback = frontend.kotWebPrint.generateKotHtml({
-    ...baseOrder,
-    special_instructions: '',
-    order_notes: 'Extra spicy',
-    items,
-  } as any, { language: 'en' });
+  const htmlWithFallback = frontend.kotWebPrint.generateKotHtml(
+    {
+      ...baseOrder,
+      special_instructions: '',
+      order_notes: 'Extra spicy',
+      items,
+    } as any,
+    { language: 'en' },
+  );
   assert.ok(
     htmlWithFallback.includes('!! Note: Extra spicy'),
     'generateKotHtml falls back to order_notes',
   );
 
-  const htmlBlank = frontend.kotWebPrint.generateKotHtml({
-    ...baseOrder,
-    special_instructions: '   ',
-    items,
-  } as any, { language: 'en' });
+  const htmlBlank = frontend.kotWebPrint.generateKotHtml(
+    {
+      ...baseOrder,
+      special_instructions: '   ',
+      items,
+    } as any,
+    { language: 'en' },
+  );
   assert.equal(
     htmlBlank.includes('!! Note:'),
     false,
@@ -504,7 +513,10 @@ async function runAsyncTests() {
   }
 
   // Verify generateKotHtml sets explicit line-height on .kot-container and separates comment block
-  const htmlLongItem = frontend.kotWebPrint.generateKotHtml(longItemOrder as any, { language: 'en' });
+  const htmlLongItem = frontend.kotWebPrint.generateKotHtml(
+    longItemOrder as any,
+    { language: 'en' },
+  );
   assert.ok(
     htmlLongItem.includes('line-height:1.4;'),
     'generateKotHtml includes explicit line-height:1.4 on .kot-container',

@@ -60,7 +60,7 @@ async function expectNativeSelectTheme(expected: 'light' | 'dark'): Promise<void
   await harness.page.goto(`http://localhost:${harness.ports.main}/products`, {
     waitUntil: 'domcontentloaded',
   });
-  await harness.page.getByRole('button', { name: 'Add Product', exact: true }).click();
+  await harness.page.getByRole('button', { name: 'افزودن کالا', exact: true }).click();
   await harness.page.getByRole('heading', { name: 'Add Product', exact: true }).waitFor({
     state: 'visible',
     timeout: 10_000,
