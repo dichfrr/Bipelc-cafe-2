@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 
@@ -19,24 +19,13 @@ export default function EmployeeFinancePage() {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [employeeId, setEmployeeId] = useState('');
   const [data, setData] = useState<Finance | null>(null);
-  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [policy, setPolicy] = useState({ enabled: false, daily: '', monthly: '', debt: '' });
   const [ledger, setLedger] = useState({ entry_type: 'payment', amount_minor: '', note: '' });
-  const [payroll, setPayroll] = useState({ period: new Date().toISOString().slice(0,7), base: '', allowances: '', overtime: '', bonus: '', advance: '', deductions: '', deductDebt: false });
+  const [payroll, setPayroll] = useState({ period: '', base: '', allowances: '', overtime: '', bonus: '', advance: '', deductions: '', deductDebt: false });
 
-  const loadEmployees = useCallback(async () => {
-    try {
-      const response = await api.get('/employees');
-      const list = (response.data.employees || []) as Employee[];
-      setEmployees(list);
-      if (!employeeId && list.length) setEmployeeId(list[0].id);
-    } catch { toast.error('بارگذاری فهرست کارکنان انجام نشد'); }
-  }, [employeeId]);
-
-  const loadFinance = useCallback(async () => {
-    if (!employeeId) { setData(null); return; }
-    setLoading(true);
+  const refreshFinance = async () => {
+    if (!employeeId) return;
     try {
       const response = await api.get('/employee-finance/' + employeeId);
       const result = response.data as Finance;
@@ -47,12 +36,46 @@ export default function EmployeeFinancePage() {
         monthly: result.policy?.monthly_limit_minor == null ? '' : String(result.policy.monthly_limit_minor),
         debt: result.policy?.debt_limit_minor == null ? '' : String(result.policy.debt_limit_minor),
       });
-    } catch { toast.error('بارگذاری اطلاعات مالی پرسنل انجام نشد'); }
-    finally { setLoading(false); }
-  }, [employeeId]);
+    } catch {
+      toast.error('بارگذاری اطلاعات مالی پرسنل انجام نشد');
+    }
+  };
 
-  useEffect(() => { void loadEmployees(); }, [loadEmployees]);
-  useEffect(() => { void loadFinance(); }, [loadFinance]);
+  useEffect(() => {
+    let active = true;
+    api.get('/employees')
+      .then((response) => {
+        if (!active) return;
+        const list = (response.data.employees || []) as Employee[];
+        setEmployees(list);
+        setEmployeeId((current) => current || list[0]?.id || '');
+      })
+      .catch(() => {
+        if (active) toast.error('بارگذاری فهرست کارکنان انجام نشد');
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!employeeId) return;
+    let active = true;
+    api.get('/employee-finance/' + employeeId)
+      .then((response) => {
+        if (!active) return;
+        const result = response.data as Finance;
+        setData(result);
+        setPolicy({
+          enabled: result.policy?.enabled === 1,
+          daily: result.policy?.daily_limit_minor == null ? '' : String(result.policy.daily_limit_minor),
+          monthly: result.policy?.monthly_limit_minor == null ? '' : String(result.policy.monthly_limit_minor),
+          debt: result.policy?.debt_limit_minor == null ? '' : String(result.policy.debt_limit_minor),
+        });
+      })
+      .catch(() => {
+        if (active) toast.error('بارگذاری اطلاعات مالی پرسنل انجام نشد');
+      });
+    return () => { active = false; };
+  }, [employeeId]);
 
   const savePolicy = async () => {
     setSaving(true);
@@ -65,7 +88,7 @@ export default function EmployeeFinancePage() {
         debt_limit_minor: parse(policy.debt),
       });
       toast.success('محدودیت‌های مصرف ذخیره شد');
-      await loadFinance();
+      await refreshFinance();
     } catch (error: unknown) {
       toast.error((error as { response?: { data?: { error?: string } } })?.response?.data?.error || 'ذخیره محدودیت‌ها انجام نشد');
     } finally { setSaving(false); }
@@ -82,7 +105,7 @@ export default function EmployeeFinancePage() {
       });
       setLedger({ entry_type: 'payment', amount_minor: '', note: '' });
       toast.success('تراکنش ثبت شد');
-      await loadFinance();
+      await refreshFinance();
     } catch (error: unknown) {
       toast.error((error as { response?: { data?: { error?: string } } })?.response?.data?.error || 'ثبت تراکنش انجام نشد');
     } finally { setSaving(false); }
@@ -103,7 +126,7 @@ export default function EmployeeFinancePage() {
         deduct_staff_debt: payroll.deductDebt,
       });
       toast.success('فیش حقوقی پیش‌نویس ذخیره شد');
-      await loadFinance();
+      await refreshFinance();
     } catch (error: unknown) {
       toast.error((error as { response?: { data?: { error?: string } } })?.response?.data?.error || 'ثبت حقوق انجام نشد');
     } finally { setSaving(false); }
@@ -171,7 +194,7 @@ export default function EmployeeFinancePage() {
           <div className="space-y-2">{data?.payroll.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-2 text-sm"><span>{item.period} — خالص: <strong>{moneyLabel(item.net_salary_minor)}</strong> — {item.status === 'paid' ? 'پرداخت شده' : 'پیش‌نویس'}</span>{item.status === 'draft' && <button onClick={() => void payPayroll(item.period)} className="rounded-lg border border-border px-3 py-1.5">ثبت پرداخت</button>}</div>)}</div>
         </section>
       </>}
-      {loading && <p className="text-sm text-muted-foreground">در حال بارگذاری…</p>}
+
     </div>
   );
 }
