@@ -207,11 +207,23 @@ test.describe('Database Settings JSON Export and Import', () => {
     const uniqueOrderNumber = `ORD-E2E-${runId}`;
     const uniqueCustomerName = `E2E Customer ${runId}`;
     const uniquePhone = `+1555019${Math.floor(1000 + Math.random() * 9000)}`;
+    const token = await page.evaluate(() => localStorage.getItem('token'));
+    const snapshotResponse = await page.request.get(`${BASE}/api/db/export`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(snapshotResponse.ok(), 'the owner can read the current database schema version').toBeTruthy();
+    const snapshot = await snapshotResponse.json();
+    const existingCategories = snapshot.data.categories as { id: string; is_active?: number }[];
+    const existingCategory =
+      existingCategories.find((category) => Number(category.is_active) === 1) ??
+      existingCategories[0];
+    expect(existingCategory, 'the test database has a category for its imported product').toBeTruthy();
+
     const fixtureTimestamp = '2020-01-01 00:00:00';
 
     const contaminatedPayload = {
       app: 'FloDesktop',
-      schema_version: '127',
+      schema_version: String(snapshot.schema_version),
       data: {
         settings: [],
         categories: [],
@@ -219,7 +231,7 @@ test.describe('Database Settings JSON Export and Import', () => {
         products: [
           {
             id: uniqueProductId,
-            category_id: 'e2e-category',
+            category_id: existingCategory.id,
             name: `E2E Product ${runId}`,
             price: 50,
             tax_type: 'none',
