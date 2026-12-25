@@ -2765,10 +2765,11 @@ router.post(
             const timestamp = now();
             const policy = db
               .prepare(
-                'SELECT daily_limit_minor, monthly_limit_minor, debt_limit_minor FROM employee_finance_policy WHERE employee_id = ?',
+                'SELECT enabled, daily_limit_minor, monthly_limit_minor, debt_limit_minor FROM employee_finance_policy WHERE employee_id = ?',
               )
               .get(staffEmployeeId) as
               | {
+                  enabled: number;
                   daily_limit_minor: number | null;
                   monthly_limit_minor: number | null;
                   debt_limit_minor: number | null;
