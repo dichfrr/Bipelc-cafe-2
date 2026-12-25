@@ -40,7 +40,7 @@ async function navigateToAppearance(): Promise<void> {
   await harness.page.goto(`http://localhost:${harness.ports.main}/settings`, {
     waitUntil: 'domcontentloaded',
   });
-  await harness.page.getByRole('button', { name: 'ظاهر', exact: true }).click();
+  await harness.page.getByRole('tab', { name: 'ظاهر', exact: true }).click();
   await harness.page
     .getByRole('radiogroup', { name: 'پوسته' })
     .waitFor({ state: 'visible', timeout: 10_000 });
