@@ -25,7 +25,6 @@ import {
 import { matchSupportedPrinterProfile } from '../main/printers/profiles';
 import { getCountryByCode, getCurrencySymbol } from '../main/countries';
 import { GENERIC_THERMAL_CAPABILITIES } from '../shared/print/thermal-capabilities';
-import { usePosSettingsStore } from '../frontend/src/store/pos-settings';
 
 const ESC = 0x1b;
 const GS = 0x1d;
@@ -2042,7 +2041,6 @@ console.log(
   );
 
   // 2. Frontend raw ESC/POS encoder tests
-  usePosSettingsStore.setState({ language: 'en' });
   const frontendModules = loadFrontendPrinterModules();
   const { buildClassicReceiptBytes, buildCompactReceiptBytes, buildDetailedReceiptBytes } =
     frontendModules.receiptEncoder;
@@ -2107,7 +2105,7 @@ console.log(
       const bytes = enc.fn(
         frontendBill,
         frontendTenant,
-        { useUnicode, languages: ['en'] },
+        { useUnicode },
         warnings,
       );
       const text = Buffer.from(bytes).toString('utf8');
@@ -2138,8 +2136,6 @@ console.log(
       );
     }
   }
-
-  usePosSettingsStore.setState({ language: 'fa' });
 
   const frontendPersianBill = {
     ...frontendBill,
