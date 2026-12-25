@@ -408,7 +408,7 @@ router.post('/:employeeId/payroll/:period/pay', WRITE, (req, res) => {
     const typed = error as { statusCode?: number; message?: string };
     return fail(res, typed.statusCode || 500, typed.message || 'Could not record payroll payment');
   }
-  res.json({ payroll: updatedPayroll });
+  res.json({ payroll: db.prepare('SELECT * FROM employee_payroll WHERE id = ?').get(payroll.id) });
 });
 
 export const employeeFinanceRoutes = router;
