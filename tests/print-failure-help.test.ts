@@ -118,6 +118,8 @@ const DRIVER_ERROR_HINT_FA =
 const COVER_OPEN_HINT_FA = 'درب چاپگر را ببندید و دوباره چاپ کنید.';
 const OFFLINE_HINT_FA =
   'ممکن است صف CUPS غیرفعال باشد. در ترمینال «cupsenable [نام چاپگر]» را اجرا کنید یا آن را در تنظیمات چاپگر فعال کنید.';
+const PRINTER_OFFLINE_HINT_FA =
+  'چاپگر پاسخ نمی‌دهد. مطمئن شوید روشن و متصل است، سپس در ویندوز صف چاپگر را باز کنید و گزینه «استفاده آفلاین از چاپگر» را غیرفعال کنید.';
 assertEqualOrThrow(
   printFailureHint({ failureClass: 'offline', platform: 'win32', detail: SNMP_DETAIL }, t),
   FIX.cause.queue_offline_snmp,
@@ -165,8 +167,8 @@ assertEqualOrThrow(
 );
 assertEqualOrThrow(
   formatReceiptErrorToast('Use Printer Offline', 'Receipt print failed'),
-  t('printWarnings.printerOfflineHint'),
-  'the Windows offline detail still returns printerOfflineHint',
+  PRINTER_OFFLINE_HINT_FA,
+  'the Windows offline detail returns the Persian printerOfflineHint',
 );
 assertEqualOrThrow(
   formatReceiptErrorToast('Timed out connecting', 'Receipt print failed', {
