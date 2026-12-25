@@ -178,7 +178,10 @@ async function run(): Promise<void> {
   const localeKeys = ['fa'] as const;
   await Promise.all(localeKeys.map((l) => loadLocaleMessages(l)));
   const persianMessages = getCachedMessages('fa');
-  assert(Boolean(persianMessages?.common && persianMessages?.settings), 'Persian messages must be synchronously cached for SSR');
+  assert(
+    Boolean(persianMessages?.common && persianMessages?.settings),
+    'Persian messages must be synchronously cached for SSR',
+  );
   console.log('  ✓ Persian messages are available synchronously for SSR');
 
   // 2. Test onError suppression and SSR rendering
@@ -198,7 +201,10 @@ async function run(): Promise<void> {
       return React.createElement(
         'div',
         { className: 'date-val' },
-        `${t('brandName')} — ${format.dateTime(testDate, { dateStyle: 'medium', timeStyle: 'short' })}`,
+        `${t('brandName')} — ${format.dateTime(testDate, {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        })}`,
       );
     }
 
@@ -229,7 +235,10 @@ async function run(): Promise<void> {
     );
 
     assert(ssrHtml.includes('date-val'), 'SSR render of DateDisplay inside I18nProvider must produce valid HTML');
-    assert(ssrHtml.includes('Bipelc Cafe'), 'SSR must render the Persian brand translation, not an empty message catalog');
+    assert(
+      ssrHtml.includes('Bipelc Cafe'),
+      'SSR must render the Persian brand translation, not an empty message catalog',
+    );
     assert(loggedErrors.length === 0, `SSR render produced unexpected console errors: ${JSON.stringify(loggedErrors)}`);
     console.log('  ✓ I18nProvider rendered DateDisplay in SSR with zero console errors or warnings');
   } finally {
