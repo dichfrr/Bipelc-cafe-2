@@ -2156,12 +2156,21 @@ router.post(
           : typeof employee_id === 'string'
             ? employee_id.trim()
             : null;
-      if (employee_id !== undefined && employee_id !== null && employee_id !== '' && !staffEmployeeId) {
-        throw Object.assign(new Error('employee_id must be a valid employee ID'), { statusCode: 400 });
+      if (
+        employee_id !== undefined &&
+        employee_id !== null &&
+        employee_id !== '' &&
+        !staffEmployeeId
+      ) {
+        throw Object.assign(new Error('employee_id must be a valid employee ID'), {
+          statusCode: 400,
+        });
       }
       if (staffEmployeeId) {
         const staff = db
-          .prepare("SELECT id, employment_status FROM employees WHERE id = ? AND archived_at IS NULL")
+          .prepare(
+            'SELECT id, employment_status FROM employees WHERE id = ? AND archived_at IS NULL',
+          )
           .get(staffEmployeeId) as { id: string; employment_status: string } | undefined;
         const policy = db
           .prepare('SELECT enabled FROM employee_finance_policy WHERE employee_id = ?')
@@ -2500,7 +2509,8 @@ router.post(
             if (employeePrice) {
               unitPrice = employeePrice.is_free
                 ? 0
-                : Number(employeePrice.price_minor) / getCurrencyMinorUnitFactor(getTenantCurrency());
+                : Number(employeePrice.price_minor) /
+                  getCurrencyMinorUnitFactor(getTenantCurrency());
             }
           }
           const menuUnitPrice = unitPrice;
@@ -2754,7 +2764,9 @@ router.post(
           if (amountMinor > 0) {
             const timestamp = now();
             const policy = db
-              .prepare('SELECT daily_limit_minor, monthly_limit_minor, debt_limit_minor FROM employee_finance_policy WHERE employee_id = ?')
+              .prepare(
+                'SELECT daily_limit_minor, monthly_limit_minor, debt_limit_minor FROM employee_finance_policy WHERE employee_id = ?',
+              )
               .get(staffEmployeeId) as
               | {
                   daily_limit_minor: number | null;
@@ -2763,13 +2775,19 @@ router.post(
                 }
               | undefined;
             const daily = db
-              .prepare("SELECT COALESCE(SUM(amount_minor), 0) AS total FROM employee_ledger WHERE employee_id = ? AND entry_type = 'consumption' AND substr(created_at, 1, 10) = substr(?, 1, 10)")
+              .prepare(
+                "SELECT COALESCE(SUM(amount_minor), 0) AS total FROM employee_ledger WHERE employee_id = ? AND entry_type = 'consumption' AND substr(created_at, 1, 10) = substr(?, 1, 10)",
+              )
               .get(staffEmployeeId, timestamp) as { total: number };
             const monthly = db
-              .prepare("SELECT COALESCE(SUM(amount_minor), 0) AS total FROM employee_ledger WHERE employee_id = ? AND entry_type = 'consumption' AND substr(created_at, 1, 7) = substr(?, 1, 7)")
+              .prepare(
+                "SELECT COALESCE(SUM(amount_minor), 0) AS total FROM employee_ledger WHERE employee_id = ? AND entry_type = 'consumption' AND substr(created_at, 1, 7) = substr(?, 1, 7)",
+              )
               .get(staffEmployeeId, timestamp) as { total: number };
             const balance = db
-              .prepare("SELECT COALESCE(SUM(CASE WHEN entry_type IN ('consumption', 'debit', 'adjustment_debit') THEN amount_minor ELSE -amount_minor END), 0) AS total FROM employee_ledger WHERE employee_id = ?")
+              .prepare(
+                "SELECT COALESCE(SUM(CASE WHEN entry_type IN ('consumption', 'debit', 'adjustment_debit') THEN amount_minor ELSE -amount_minor END), 0) AS total FROM employee_ledger WHERE employee_id = ?",
+              )
               .get(staffEmployeeId) as { total: number };
             if (
               (policy?.daily_limit_minor !== null &&

@@ -10510,7 +10510,9 @@ export const MIGRATIONS: { version: number; name: string; up: () => void }[] = [
     name: 'add_employee_order_link',
     up: () => {
       if (!getColumns(db, 'orders').includes('employee_id')) {
-        db.exec('ALTER TABLE orders ADD COLUMN employee_id TEXT REFERENCES employees(id) ON DELETE SET NULL');
+        db.exec(
+          'ALTER TABLE orders ADD COLUMN employee_id TEXT REFERENCES employees(id) ON DELETE SET NULL',
+        );
       }
     },
   },
