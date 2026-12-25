@@ -51,7 +51,7 @@ jobs:
         id: version
         shell: bash
         run: |
-          npm version 3.14.17-beta.1 --no-git-tag-version --ignore-scripts
+          npm version 3.14.18-beta.1 --no-git-tag-version --ignore-scripts
           echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Install dependencies
@@ -68,7 +68,7 @@ jobs:
         run: npm run build
 
       - name: Package Windows installer and beta updater metadata
-        run: npx electron-builder --win nsis --x64 --publish never -c.publish.channel=beta
+        run: npx electron-builder --win nsis --x64 --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
 
