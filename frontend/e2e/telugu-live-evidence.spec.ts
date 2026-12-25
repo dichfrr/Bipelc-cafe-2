@@ -10,9 +10,7 @@ test.describe('Persian-only Bipelc Cafe interface', () => {
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     await expect(page.getByText('کشور خود را برگزینید')).toBeVisible();
     await expect(page.getByText('زبان خود را برگزینید')).toHaveCount(0);
-    await expect(
-      page.getByRole('button', { name: /English|Español|Português|తెలుగు/ }),
-    ).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /English|Español|Português|తెలుగు/ })).toHaveCount(0);
   });
 
   test('settings has no app language selector', async ({ page }) => {
